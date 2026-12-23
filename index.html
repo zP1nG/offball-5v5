@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101419">
-<meta name="description" content="半场 5v5，你是 1 号射手。每局 10 次进攻，支持键盘和触屏。">
+<meta name="description" content="半场 5v5，你是 1 号射手。默认 10 次进攻，可切换 100 球，支持键盘和触屏。">
 <meta name="color-scheme" content="dark">
 <title>斯蒂芬库里模拟器</title>
 <style>
@@ -47,6 +47,12 @@ h2{font-size:14px;font-weight:670;letter-spacing:.04em;margin:0}
 #poss{font:600 14px var(--mono);color:#c2cbd0}
 #poss b{color:var(--lime)}
 #segments{display:flex;gap:4px}
+.lengthSwitch{white-space:nowrap;gap:7px}
+.lengthSwitch i{width:30px;height:18px;border-radius:10px;display:flex;align-items:center;padding:3px;background:#53606a}
+.lengthSwitch i:after{content:"";border-radius:50%;width:12px;height:12px;background:#f5fafb}
+.lengthSwitch[aria-checked=true]{color:var(--lime)}
+.lengthSwitch[aria-checked=true] i{background:var(--lime);justify-content:flex-end}
+.lengthSwitch[aria-checked=true] i:after{background:#122024}
 #segments i{height:5px;flex:1;border-radius:1px;display:block;background:#3b444b}
 #segments .on{background:var(--lime)}
 #segments .lost{background:#7e8b94}
@@ -136,7 +142,7 @@ footer em{font-style:normal;color:#d5dce1}
  .signal{gap:5px}.signal span+span{padding-left:5px}
 }
 @media(max-width:540px){
- .actions{gap:4px}.actions button{height:32px;padding:0 5px;min-width:32px}.actions svg:not(#sound svg){display:none}
+ .actions{gap:4px}.actions button{height:32px;padding:0 5px;min-width:32px}
  .brand{gap:2px}.brand svg{width:24px}.brand strong{font-size:15px}
 }
 .brand strong{font:900 24px/1.1 "PingFang SC","Microsoft Yahei",sans-serif;letter-spacing:.02em;font-style:italic}
@@ -187,7 +193,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #touchActions.locked button{opacity:.6}
 #touchActions.locked.canpass #passBtn{opacity:1}
 #touchActions button.down{transform:translateY(3px) scale(.95);filter:brightness(1.1)}
-.pad #touchSwitch{align-self:center;height:36px;border:none;color:#bccad1;display:flex;gap:8px;background:none;padding:0 7px;flex:none}
+.pad header #longMode{display:none}
+.pad #touchOptions{align-self:center;align-items:center;gap:14px;flex:none}
+.pad #touchOptions button{height:36px;border:none;display:flex;gap:7px;background:none;padding:0 6px;flex:none}
 #touchSwitch i{width:30px;height:18px;background:#53606a;border-radius:10px;display:flex;align-items:center;padding:3px}
 #touchSwitch i:after{content:"";border-radius:50%;width:12px;height:12px;background:#f5fafb}
 #touchSwitch[aria-pressed=true] i{background:var(--lime);justify-content:flex-end}
@@ -223,7 +231,8 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
  .pad #touchNote{position:absolute;top:calc(var(--top) + var(--header));bottom:calc(var(--bot) + var(--stick) + 10dvh);left:var(--edgeL);width:var(--wing);padding:0 5px}
  .pad #touchPhase{font-size:clamp(12px,2vw,18px);text-align:center}
  .pad #touchHelp{font-size:clamp(12px,1.55vw,15px)}
- .pad #touchSwitch{position:absolute;right:var(--edgeR);top:calc(var(--top) + var(--header));width:var(--wing);padding:0;gap:5px;font-size:12px}
+ .pad #touchOptions{position:absolute;right:var(--edgeR);top:calc(var(--top) + var(--header));width:var(--wing);flex-direction:column;gap:0}
+ .pad #touchOptions button{padding:0;gap:5px;font-size:12px;height:min(36px,10dvh)}
  .pad footer,#miniScore .ownStat{display:none}
 }
 @media(orientation:landscape) and (max-width:720px){
@@ -235,12 +244,20 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 }
 @media(orientation:portrait) and (max-height:590px){
  .pad header{height:33px}.pad main{gap:3px;--stick:min(30vw,17dvh);--key:min(17vw,10dvh)}
- .pad #touchSwitch{height:27px}.pad #miniScore{padding:3px}.pad #miniScore b{font-size:18px}
+ .pad #touchOptions button{height:27px}.pad #miniScore{padding:5px}.pad #miniScore b{font-size:18px}
  .pad #arena{width:min(100%,calc((100dvh - 251px - var(--top) - var(--bot))*1.36))}
  #touchPhase{font-size:14px}#touchHelp{font-size:12px}
 }
 #boxLine{font:700 clamp(13px,2.8cqw,24px)/1.3 var(--mono);letter-spacing:.12em;word-spacing:.06em;color:var(--lime);margin:0 0 8px}
-#boxLine:before{display:block;content:"逐回合得分";font:500 12px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:1px;color:#d7dfe5;margin-bottom:4px}
+#boxLine:before{display:block;content:attr(data-caption);font:500 12px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:1px;color:#d7dfe5;margin-bottom:4px}
+#historyRow{display:flex;gap:clamp(3px,2cqw,16px);align-items:center}
+#boxLine{white-space:nowrap}
+#historyRow button{width:34px;min-width:28px;height:36px;font-size:22px;padding:0}
+#historyRow button:disabled{opacity:.3;cursor:default}
+@media(max-width:410px){.pad.longGame #miniScore .ownStat{display:none}}
+@media(orientation:landscape) and (max-width:850px){
+ .pad.longGame #miniScore{gap:8px}.pad.longGame #miniScore b{font-size:17px}
+}
 @container(max-width:390px){
  #cover{gap:6px}
  #cover p,#boxLine{margin:0;font-size:12px}
@@ -257,6 +274,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <strong>斯蒂芬库里模拟器</strong><div class="subtitle">半场 5V5</div>
  </div>
  <div class="actions">
+  <button id="longMode" class="lengthSwitch" type="button" role="switch" aria-checked="false"><span id="longLabel">100 球</span><i aria-hidden="true"></i></button>
   <button id="pace" type="button" aria-pressed="true" title="切换持球跳投速度 (T)，接球即投固定 0.40 秒">持球 0.40s</button>
   <button id="sound" type="button" data-on="true" title="切换音效 (M)" aria-label="切换音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
   <button id="pause" type="button" title="暂停或继续 (空格)"><svg viewBox="0 0 24 24"><path id="pausePath" d="M8 5v14M16 5v14" stroke-width="4"/></svg><span id="pauseText">暂停</span></button>
@@ -274,12 +292,18 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <canvas id="court" aria-label="半场 5 对 5，你控制荧光色 1 号进攻，从底部向上方篮筐进攻。"></canvas>
   <div id="readyHint">按任意键开球</div>
   <div id="cover" hidden>
-   <div id="eyebrow" class="eyebrow"></div><h1 id="headline"></h1><p id="recap"></p><div id="boxLine" hidden aria-label="逐回合得分"></div><button id="continue" type="button"></button>
+   <div id="eyebrow" class="eyebrow"></div><h1 id="headline"></h1><p id="recap"></p>
+   <div id="historyRow" hidden>
+    <button id="prevTen" type="button" aria-label="前 10 球">‹</button>
+    <div id="boxLine" aria-live="polite" data-caption="逐回合得分"></div>
+    <button id="nextTen" type="button" aria-label="后 10 球">›</button>
+   </div>
+   <button id="continue" type="button"></button>
   </div>
  </section>
  <aside>
   <section class="panel" id="scoreboard">
-   <div class="row"><h2>进攻回合</h2><span id="poss"><b id="round">01</b> / 10</span></div>
+   <div class="row"><h2>进攻回合</h2><span id="poss"><b id="round">01</b> / <span id="roundTotal">10</span></span></div>
    <div id="segments"></div>
    <div class="numbers"><div><small>全队得分</small><strong id="score">0</strong></div><div><small>进攻时间</small><strong id="clock">15.0</strong></div></div>
    <div class="row stats"><div><small>我的得分</small><b id="mine">0</b></div><div><small>投中 / 出手</small><b id="fg">0/0</b></div><div><small>助攻</small><b id="ast">0</b></div></div>
@@ -310,10 +334,13 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <button type="button" id="passBtn"><b>K</b><span id="passCaption">要球</span></button>
  </div>
 </div>
-<button type="button" class="mobile" id="touchSwitch" aria-pressed="false">接球即投<i aria-hidden="true"></i></button>
+<div class="mobile" id="touchOptions">
+ <button type="button" id="touchLongMode" class="lengthSwitch" role="switch" aria-checked="false"><span id="touchLongLabel">100 球</span><i aria-hidden="true"></i></button>
+ <button type="button" id="touchSwitch" aria-pressed="false">接球即投<i aria-hidden="true"></i></button>
+</div>
 <footer>
  <div class="chips"><span><i style="background:var(--lime)"></i>你 · 1 号</span><span><i style="background:#539aff"></i>队友</span><span><i style="background:#fa7259"></i>防守</span><span><i class="screen"></i>掩护</span></div>
- <span>每局 <em>10</em> 次进攻　·　<em>空格</em> 暂停　·　<em>R</em> 重开</span>
+ <span>每局 <em id="footerTotal">10</em> 次进攻　·　<em>空格</em> 暂停　·　<em>R</em> 重开</span>
 </footer>
 </main>
 <script>
@@ -338,9 +365,9 @@ const speed=a=>hypot(a.vx,a.vy), vel=a=>pt(a.vx,a.vy), next=(a,t)=>inCourt(pt(a.
 const hoop=pt(0,1.58), inCourt=a=>pt(clamp(a.x,-7.16,7.16),clamp(a.y,.39,10.48));
 const three=a=>Math.abs(a.x)>6.60||dist(a,hoop)>6.75;
 const LIME='#d2ff55', GOLD='#ffce65', RED='#ff876f', BLUE='#76d7ff';
-const CATCH_RELEASE=.40, LAYUP_RELEASE=.48, QUICK=.40, NORMAL=.70, TOTAL=10, SHOT_CLOCK=15;
+const CATCH_RELEASE=.40, LAYUP_RELEASE=.48, QUICK=.40, NORMAL=.70, BLOCK=10, LONG_GAME=100, SHOT_CLOCK=15;
 const CATCH_INPUT_WINDOW=.20;
-let fastRelease=true, autoCatch=false;
+let fastRelease=true, autoCatch=false, longMode=false, historyOffset=0;
 let O,D,all,me,g,stats,paused=false,sound=true,ac,frameTime=0,acc=0,wall=0;
 const stopAt=p=>({x:p.x,y:p.y});
 function voice(){
@@ -412,14 +439,15 @@ function coverage(ch,big,screen){
 }
 function boot(){
  if(padMode)clearTouches();
- stats={round:1,score:0,mine:0,fg:0,fga:0,ast:0,results:[],scout:newScout()};
+ historyOffset=0;
+ stats={round:1,limit:longMode?LONG_GAME:BLOCK,score:0,mine:0,fg:0,fga:0,ast:0,results:[],scout:newScout()};
  paused=false;keys.clear();newPlay(true);syncCover();updateHUD();
 }
 function newPlay(ready=false){
- const r=stats.round;
- // Draw five starts per game, then play their mirrored counterparts in the second half.
- // Spacing and matchups are paired, while defensive reads carry over across possessions.
- if(!stats.starts){
+ const block=Math.floor((stats.round-1)/BLOCK),r=(stats.round-1)%BLOCK+1;
+ // Refresh the mirrored starts every ten possessions without resetting scouting or score.
+ if(!stats.starts||stats.block!==block){
+   stats.block=block;
    const sets=['wing','corner','top','wing','corner'];
    for(let i=sets.length-1;i>1;i--){
      const j=1+Math.floor(rand(0,i));[sets[i],sets[j]]=[sets[j],sets[i]];
@@ -467,18 +495,30 @@ function pause(){
  if(g.mode==='ready'||g.mode==='done'||paused){start();return}
  if(padMode)clearTouches();paused=true;keys.clear();syncCover();
 }
+function showHistory(offset){
+ historyOffset=clamp(offset,0,stats.limit-BLOCK);
+ const last=historyOffset+BLOCK;
+ const paged=stats.limit>BLOCK;
+ $('prevTen').hidden=$('nextTen').hidden=!paged;
+ $('prevTen').disabled=historyOffset===0;
+ $('nextTen').disabled=last===stats.limit;
+ const caption=paged?'第 '+(historyOffset+1)+'–'+last+' 球':'逐回合得分';
+ $('boxLine').dataset.caption=caption;
+ $('boxLine').setAttribute('aria-label',caption);
+ $('boxLine').textContent=stats.results.slice(historyOffset,last).join(' ');
+}
 function syncCover(){
  $('readyHint').hidden=g.mode!=='ready';$('cover').hidden=!paused&&g.mode!=='done';
  $('pause').hidden=$('restart').hidden=g.mode==='ready';
  $('pauseText').textContent=paused?'继续':g.mode==='done'?'再来':'暂停';
  $('pausePath').setAttribute('d',paused||g.mode!=='play'&&g.mode!=='dead'?'M7 5l11 7-11 7Z':'M8 5v14M16 5v14');
- $('boxLine').hidden=g.mode!=='done';
+ $('historyRow').hidden=g.mode!=='done';
  if(paused){$('eyebrow').textContent='PAUSED';$('headline').textContent='暂停';$('recap').textContent='WASD 无球跑位　·　接球停步\nJ 出手或让队友终结　·　K 要球或传球';$('continue').textContent='空格 继续'}
  else if(g.mode==='done'){
-   $('eyebrow').textContent='FINAL  /  '+TOTAL+' POSS';
+   $('eyebrow').textContent='FINAL  /  '+stats.limit+' POSS';
    $('headline').textContent='全队 '+stats.score+' 分';
    $('recap').textContent='个人 '+stats.mine+' 分　·　命中 '+stats.fg+'/'+stats.fga+'　·　助攻 '+stats.ast;
-   $('boxLine').textContent=stats.results.join(' ');
+   showHistory(historyOffset);
    $('continue').textContent='空格 再来一局';
  }
  if(padMode){
@@ -1205,7 +1245,7 @@ function update(dt){
    if(g.shot)g.shot.age+=dt;
    g.dead-=dt;
    if(g.dead<0){
-     if(stats.round===TOTAL){g.mode='done';keys.clear();if(padMode)clearTouches();syncCover()}
+     if(stats.round>=stats.limit){g.mode='done';keys.clear();if(padMode)clearTouches();syncCover()}
      else{stats.round++;newPlay()}
    }return;
  }
@@ -1510,12 +1550,34 @@ function put(id,t,col){
  if(a.textContent!==String(t))a.textContent=t;
  if(col&&a.dataset.tone!==col){a.style.color=col;a.dataset.tone=col}
 }
-const seg=Array.from({length:TOTAL},()=>{const el=document.createElement('i');$('segments').appendChild(el);return el});
+const seg=Array.from({length:BLOCK},()=>{const el=document.createElement('i');$('segments').appendChild(el);return el});
+function nextGameOnly(){
+ return stats.round>BLOCK||g.mode==='done';
+}
+function toggleLength(){
+ longMode=!longMode;
+ // Keep completed possessions and leave a finished game's results intact.
+ if(!nextGameOnly())stats.limit=longMode?LONG_GAME:BLOCK;
+ updateHUD();
+}
 function updateHUD(){
+ const lengthLabel=nextGameOnly()?'下局 100 球':'100 球';
+ put('longLabel',lengthLabel);put('touchLongLabel',lengthLabel);
+ const selected=String(longMode);
+ for(const id of ['longMode','touchLongMode']){
+   const toggle=$(id);
+   if(toggle.dataset.selected!==selected){
+     toggle.dataset.selected=selected;toggle.setAttribute('aria-checked',selected);
+   }
+ }
+ document.body.classList.toggle('longGame',stats.limit===LONG_GAME);
+ put('roundTotal',stats.limit);put('footerTotal',stats.limit);
  put('round',String(stats.round).padStart(2,'0'));
  put('score',stats.score);put('mine',stats.mine);put('ast',stats.ast);put('fg',stats.fg+'/'+stats.fga);
  put('clock',(Math.ceil(g.clock*10)/10).toFixed(1));$('clock').classList.toggle('late',g.clock<=5);
- seg.forEach((el,i)=>{
+ const baseIndex=stats.block*BLOCK;
+ seg.forEach((el,j)=>{
+   const i=baseIndex+j;
    const state=i<stats.results.length?stats.results[i]?'made':'lost':i===stats.round-1?'on':'';
    if(el.className!==state)el.className=state
  });
@@ -1524,7 +1586,7 @@ function updateHUD(){
  const gap=a&&a!==me&&!a.team?lane(a,me):null;
  let pathText=gap===null?'—':gap<.45?'被挡':gap<.76?'有风险':'畅通';
  if(g.mode==='ready'){
-   title='按任意键开始';tag=SHOT_CLOCK+' 秒进攻';note='你是 1 号 · 每局 10 次进攻';
+   title='按任意键开始';tag=SHOT_CLOCK+' 秒进攻';note='你是 1 号 · 每局 '+stats.limit+' 次进攻';
  }else if(g.mode==='dead'||g.mode==='done'){
    title=g.tag;note=g.desc;tag='本回合';clr=g.points?LIME:RED;
  }else if(g.shot){
@@ -1555,17 +1617,16 @@ function updateHUD(){
  put('lane',pathText,gap===null?'#d3e5e7':gap<.45?RED:gap<.76?GOLD:LIME);
  put('space',roomText(space),space<1.12?RED:space<1.52?GOLD:LIME);
  if(padMode){
-   put('miniRound',stats.round+'/'+TOTAL);put('miniPoints',stats.score);put('miniPersonal',stats.mine);
+   put('miniRound',stats.round+'/'+stats.limit);put('miniPoints',stats.score);put('miniPersonal',stats.mine);
    put('miniTime',$('clock').textContent);$('miniTime').classList.toggle('late',g.clock<=5);
    const incoming=g.flight?.b===me,holding=g.owner===me;
    const mine=nextOwnerIsMe();
-   const ready=g.mode==='ready';
    put('shootWord',mine?(holding?'投篮':'接球投'):'队友投');
    put('passCaption',mayKickOut()?'改传':mine?(holding?'传球':'回传'):'要球');
    $('touchActions').classList.toggle('locked',g.sealed||g.mode==='dead'||!!g.shot||!!g.action);
    $('touchActions').classList.toggle('canpass',mayKickOut());
-   put('touchPhase',ready?'拖动摇杆开球':title+(holding?' · '+roomText(space):''),clr);
-   put('touchHelp',ready?'你是 1 号 · 每局 10 次进攻':note);
+   put('touchPhase',g.mode==='ready'?'拖动摇杆开球':title+(holding?' · '+roomText(space):''),clr);
+   put('touchHelp',note);
  }
 }
 function mute(){
@@ -1620,6 +1681,10 @@ bind('continue',start);bind('pause',pause);bind('restart',boot);bind('sound',mut
 bind('pace',changePace);
 bind('catchMode',changeCatch);
 bind('touchSwitch',changeCatch);
+bind('longMode',toggleLength);
+bind('touchLongMode',toggleLength);
+bind('prevTen',()=>showHistory(historyOffset-BLOCK));
+bind('nextTen',()=>showHistory(historyOffset+BLOCK));
 
 // The stick and both buttons have separate pointer IDs. Keyboard input remains live on tablets.
 const base=$('joystick'), knob=$('knob'), fingers=new Map();
