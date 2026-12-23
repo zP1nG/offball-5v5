@@ -210,7 +210,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
  .pad footer{display:none}
 }
 @media(max-width:360px){
- #miniScore .ownStat{display:none}.pad .brand{gap:3px}.pad .brand svg{width:22px}
+ .pad .brand{gap:3px}.pad .brand svg{width:22px}
  .pad .brand strong{font-size:15px}
 }
 @media(orientation:landscape){
@@ -218,7 +218,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
  .pad header{height:var(--header)}
  .pad .brand strong{font-size:clamp(14px,2.25vw,23px)}
  .pad .brand svg{width:25px}
- .pad #miniScore{position:absolute;left:52%;top:var(--top);height:var(--header);transform:translateX(-50%);border:0;background:transparent;padding:0;gap:14px}
+ .pad #miniScore{position:absolute;left:52%;top:var(--top);height:var(--header);width:clamp(218px,42vw,420px);transform:translateX(-50%);border:0;background:transparent;padding:0}
  #miniScore b{font-size:20px}
  .pad #arena{position:absolute;left:50%;top:calc(50% + (var(--header) + var(--top) - var(--bot))*.5);transform:translate(-50%,-50%);width:min(calc(100% - var(--wing)*2 - max(var(--edgeL),var(--edgeR))*2),calc((100dvh - var(--header) - var(--top) - var(--bot) - 3px)*1.36))}
  .pad #touchDeck{position:absolute;left:var(--edgeL);right:var(--edgeR);bottom:var(--bot);width:auto;height:calc(100% - var(--header) - var(--top) - var(--bot));pointer-events:none;padding:0}
@@ -233,12 +233,10 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
  .pad #touchHelp{font-size:clamp(12px,1.55vw,15px)}
  .pad #touchOptions{position:absolute;right:var(--edgeR);top:calc(var(--top) + var(--header));width:var(--wing);flex-direction:column;gap:0}
  .pad #touchOptions button{padding:0;gap:5px;font-size:12px;height:min(36px,10dvh)}
- .pad footer,#miniScore .ownStat{display:none}
+ .pad footer{display:none}
 }
 @media(orientation:landscape) and (max-width:720px){
- .pad #miniScore{gap:9px;left:53%}
- .pad #miniScore span{font-size:0;gap:0}
- .pad #miniScore b{font-size:19px}
+ .pad #miniScore{left:51%}
  .pad #touchHelp{font-size:11px}
  .pad .brand svg{display:none}.pad header .actions button{width:32px;height:32px}
 }
@@ -254,9 +252,18 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #boxLine{white-space:nowrap}
 #historyRow button{width:34px;min-width:28px;height:36px;font-size:22px;padding:0}
 #historyRow button:disabled{opacity:.3;cursor:default}
-@media(max-width:410px){.pad.longGame #miniScore .ownStat{display:none}}
-@media(orientation:landscape) and (max-width:850px){
- .pad.longGame #miniScore{gap:8px}.pad.longGame #miniScore b{font-size:17px}
+@media(orientation:landscape),(max-width:480px){
+ .pad #miniScore{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:2px}
+ .pad #miniScore span{flex-direction:column;gap:2px;line-height:1.1}
+ .pad #miniScore b{font-size:clamp(16px,4.9vmin,21px);line-height:1}
+ .pad #miniScore #miniTime{width:auto}
+}
+@media(orientation:portrait) and (max-width:480px){
+ .pad #miniScore{padding:4px 2px}
+}
+@media(orientation:landscape) and (max-width:540px){
+ .pad .brand strong{font-size:clamp(11px,2.45vw,13px)}
+ .pad #miniScore{width:min(218px,calc(100vw - 224px));left:49%}
 }
 @container(max-width:390px){
  #cover{gap:6px}
@@ -284,7 +291,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <div class="mobile" id="miniScore">
  <span>回合<b id="miniRound">1/10</b></span>
  <span>全队<b id="miniPoints">0</b></span>
- <span class="ownStat">个人<b id="miniPersonal">0</b></span>
+ <span>个人<b id="miniPersonal">0</b></span>
  <span>时间<b id="miniTime">15.0</b></span>
 </div>
 <div class="game">
@@ -509,7 +516,8 @@ function showHistory(offset){
 }
 function syncCover(){
  $('readyHint').hidden=g.mode!=='ready';$('cover').hidden=!paused&&g.mode!=='done';
- $('pause').hidden=$('restart').hidden=g.mode==='ready';
+ $('pause').hidden=g.mode==='ready';
+ $('restart').hidden=g.mode==='ready'&&stats.round===1;
  $('pauseText').textContent=paused?'继续':g.mode==='done'?'再来':'暂停';
  $('pausePath').setAttribute('d',paused||g.mode!=='play'&&g.mode!=='dead'?'M7 5l11 7-11 7Z':'M8 5v14M16 5v14');
  $('historyRow').hidden=g.mode!=='done';
@@ -519,7 +527,7 @@ function syncCover(){
    $('headline').textContent='全队 '+stats.score+' 分';
    $('recap').textContent='个人 '+stats.mine+' 分　·　命中 '+stats.fg+'/'+stats.fga+'　·　助攻 '+stats.ast;
    showHistory(historyOffset);
-   $('continue').textContent='空格 再来一局';
+   $('continue').textContent='按任意键再来一局';
  }
  if(padMode){
    if(paused)$('recap').textContent='左侧摇杆控制 1 号\nK 要球或传球，J 出手或让队友终结';
@@ -1245,8 +1253,12 @@ function update(dt){
    if(g.shot)g.shot.age+=dt;
    g.dead-=dt;
    if(g.dead<0){
-     if(stats.round>=stats.limit){g.mode='done';keys.clear();if(padMode)clearTouches();syncCover()}
-     else{stats.round++;newPlay()}
+     // Each possession needs a fresh key press or touch, even if the last one was held.
+     keys.clear();
+     if(padMode)clearTouches();
+     if(stats.round>=stats.limit)g.mode='done';
+     else{stats.round++;newPlay(true)}
+     syncCover();
    }return;
  }
  if(g.shot){stepShot(dt);return}
@@ -1570,7 +1582,6 @@ function updateHUD(){
      toggle.dataset.selected=selected;toggle.setAttribute('aria-checked',selected);
    }
  }
- document.body.classList.toggle('longGame',stats.limit===LONG_GAME);
  put('roundTotal',stats.limit);put('footerTotal',stats.limit);
  put('round',String(stats.round).padStart(2,'0'));
  put('score',stats.score);put('mine',stats.mine);put('ast',stats.ast);put('fg',stats.fg+'/'+stats.fga);
@@ -1586,7 +1597,8 @@ function updateHUD(){
  const gap=a&&a!==me&&!a.team?lane(a,me):null;
  let pathText=gap===null?'—':gap<.45?'被挡':gap<.76?'有风险':'畅通';
  if(g.mode==='ready'){
-   title='按任意键开始';tag=SHOT_CLOCK+' 秒进攻';note='你是 1 号 · 每局 '+stats.limit+' 次进攻';
+   title='按任意键开始';tag=SHOT_CLOCK+' 秒进攻';
+   note=stats.round===1?'你是 1 号 · 每局 '+stats.limit+' 次进攻':'第 '+stats.round+' 球 · 上一球 '+stats.results[stats.round-2]+' 分';
  }else if(g.mode==='dead'||g.mode==='done'){
    title=g.tag;note=g.desc;tag='本回合';clr=g.points?LIME:RED;
  }else if(g.shot){
@@ -1654,15 +1666,16 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
  if((k==='Space'||k==='Enter')&&e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible'))return;
- const opening=g.mode==='ready';
+ const opening=g.mode==='ready'||g.mode==='done';
+ if(k==='Tab')return;
  if(!opening&&!codes.has(k))return;
  if(codes.has(k)||opening&&k!=='Tab')e.preventDefault();
  if(e.repeat||keys.has(k))return;
+ if(k==='KeyR'&&(stats.round>1||!opening)){boot();return}
  if(opening){
    start();
    if(k==='Space'||k==='KeyR'||!codes.has(k))return;
  }
- if(k==='KeyR'){boot();return}
  if(k==='KeyM'){mute();return}
  if(k==='KeyT'){changePace();return}
  if(k==='KeyF'){changeCatch();return}
@@ -1712,7 +1725,7 @@ function joystickMove(e){
  knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
 }
 function acceptTouch(){
- if(paused||g.mode==='done')return false;
+ if(paused||g.mode==='done'||g.mode==='dead')return false;
  if(g.mode==='ready')start();
  return true;
 }
