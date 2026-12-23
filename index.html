@@ -387,6 +387,97 @@ function cheer(ok,p=2){
  if(ok){tone(528,530,.19,.065);tone(790,803,.22,.055,.08);if(p===3)tone(1056,1060,.24,.052,.16)}
  else {tone(245,102,.21,.07);tone(130,69,.22,.045,.10,'triangle')}
 }
+const brains={"blue":[-0.16673944358573287,0.3551966324007709,0.04553244374323991,0.20230564200603718,0.4224472238550154,-0.0024640021533276005,-0.11559876526762053,0.25802672498500845,-0.10316125220568438,-0.009445674976898515,0.3932316661065903,-0.369715209765123,-0.03394204676007153,-0.34272977057301063,0.2885381324645172,0.08297196629985104,0.3233234730913069,0.028177971542201363,0.0828329822807232,-0.3193585371110345,-0.34727409394509784,-0.2266757776190472,-0.01950528547339043,-0.20989530652169783,0.48066674120643355,0.28442440562345306,0.016071292443593007,-0.16940182765199271,-0.41590157247143783,-0.04691411684286163,0.2981513192231468,0.007777744606997684,-0.09107961986514002,-0.08907665836852,0.5098978221097632,-0.39015006545035014,0.18644183628967273,-0.007086602160838543,0.002363123824192007,0.15816257042994877,0.2491336094826043,0.3749180342758161,0.13714737827975457,0.25159935198408795,-0.5922679550669832,-0.23026484642318212,-0.11529295074823427,0.6033119569148153,-0.2782375623662284,-0.226325897444443,0.13540095871827734,0.23914923835297613,-0.12877973404802615,0.06914652997066596,-0.25146739120714706,-0.35056241094220697,-0.02904572573482063,-0.32419772843279787,0.19942097216781982,0.2784066415429613,0.12707410851166892,-0.1863759478073735,-0.01774375616300406,0.166619329735113,0.11609124200881997,-0.19116489728476166,0.27417575233789965,0.09434305849011809,0.03572375952398024,0.3143532826362851,-0.13183106602286726,-0.11018429418164309,-0.02259909697509735,0.047500919403549086,0.004730791366365875,0.09553176297209924,-0.28780803262155874,-0.13704986964048055,-0.09637072464758184,0.19855801009553808,-0.2807462468166631,0.04614865853664907,0.1437677381980908,-0.20629461562444884,0.30548549729123686,0.022232529232254994,0.19069164977726913,-0.07767662768299631,-0.6333782293165517,0.4121932829127426,0.10089536774185201,0.35294965772156744,0.002766234735872831,0.1513819340917647,-0.3409551927179936,-0.42863963572727104,0.28438186300607693,-0.29586868704366703,0.19439452866171653,0.19080498519233388,-0.04465817126034126,0.05765327667916174,-0.3093134043949073,-0.17813851929525082,-0.17196483367471022,0.05722971204406186,-0.3965225102870286,0.2995966876198341,-0.3813048185036351,0.10131157390737419,0.05772774495134598,-0.6676137373587372,-0.09084998533514325,-0.009631494636674549,-0.3319378811883912,0.06279358368693169,0.17058076227705535,0.293255874469422,0.0708871584741775,0.3880527504003766,0.08080137234558936,-0.1668650495996014,-0.11293807281416639,0.5197576839813206,0.017494284077853157,0.06905569961029866,-0.44193903621989816,-0.14991574872994354,-0.056792203639016936,0.12740589862124296,-0.09731708684866777,0.17917309649402674,-0.46723855106696327,0.29738737794439546,-0.3343422100459489,-0.40184082597492976,-0.17181541170663084,-0.08402030915071354,0.060699004339716305,-0.2719918958096089,-0.1518706324267355,-0.03733216537157347,-0.1990175826373776,0.14133343528597422,-0.2460986805261261,-0.1479713885385176,-0.45956542599043027,0.13924333270472425,-0.09927644151958476,-0.5005063920880352,0.2145128486063843,0.15729314499000516,0.01015506970744354,-0.047273259282861156,0.02968372143194712,-0.0006407904111743729,-0.08558937786601663,0.03702899251810028,0.0204196358658503,0.008354878399366576,-0.11104712781031717,-0.05818029822141377,0.22801734286023084,0.06755310683151199,0.12360879249280295,0.06685624171831611,-0.1076807639140446,0.09708880361986925,-0.01833864736406364,0.015961868909471637,0.028392981028442885,-0.03644014955000842,-0.04768332916074653,-0.0035924670725871397,-0.04351432182661304,-0.022262423946690597,-0.10757459066115403,-0.008959440205234924,-0.05301551093115208,0.042191477936371805,0.021795576888165025,-0.012721999411398788,0.07155433091458621,0.010765577507468491,0.011900310860044548,-0.008186201158844025,-0.040702027240724144,0.09855936601920665,0.053669283658527446,0.11585436494535546,-0.07913136771199186,-0.03747327841407213,-0.008554986245551125,-0.0516209606031755,0.009168739791181437,0.01355212689730801,0.016129408253874163,-0.2583058213713739,0.019398322996847576,-0.09610447078227424,-0.05171883055493192,0.05480580107460198,-0.08359061136296146,0.09987715269485294,0.10729374808307338,-0.010561130790674406,0.028347342399979804,-0.09350620083053905,0.04425856126929833,-0.06376882831016217,-0.06664303207896623,-0.10654650651228939,0.029280333716991597,-0.052355872001684324,0.022862664485565204,0.023235965776120415,0.003365660526311452,-0.10537019338395465,0.1510541893963512,0.05939695725488325,-0.0008000160027979268,0.13687650277029453,-0.09966763969370676,-0.08684332090236689],"red":[-0.1899337281386075,0.06090488301013124,-0.15829057080773037,0.15951920008601086,-0.3763789202995517,-0.32945300220818036,0.2981511667636884,-0.212908400953721,0.10928854240694992,-0.10884765266910248,0.13504290550684092,-0.3442488367615614,-0.4084970649796834,-0.10940478621276747,-0.11634455970713269,0.232847322131736,0.06671292012372385,0.30854112566286357,0.6335458275079661,-0.26852522231651,-0.19769927822788874,0.14041290620533092,0.12884622473845186,-0.014095399835820553,0.38617513931090536,0.10942231598210538,-0.06593529685207333,-0.11569243694160966,-0.10404058312859647,-0.02850248628252095,0.24224551372861294,-0.046526848284894624,-0.28351308031653266,-0.22504155053216005,-0.2519894210635023,0.1024866533168998,0.1623224344865915,-0.26561555103976614,-0.12008897757514958,-0.053063341573128614,-0.2750929298305211,-0.6391028638848083,-0.8438404906773257,0.09430894534426147,-0.15864567033223007,-0.3395494619550097,-0.19424516028388783,0.14454072508827795,0.14913189493589374,-0.1993642481414992,-0.5480043463307089,0.37656532778573565,0.18208925771727394,0.3154008606926047,-0.2676918303385965,0.1678869857350214,0.2610371707545907,-0.14331968166193448,-0.06487842885504656,-0.18763409690402574,-0.018650751762563828,0.3688415879861601,0.23837134171998073,-0.5000953269984222,0.5101501956980646,-0.024182846238625752,0.038283273674937376,-0.03743070184385712,0.5663953430324,0.14951051118250444,0.5379129670004965,-0.3119175954877887,-0.2053426268959201,0.2247396371364714,-0.4859632407770103,-0.41025266036898556,-0.27041435589367635,0.09008685566142034,0.3273754106533411,0.32339904443833906,-0.4709901933536757,0.2709173817895885,-0.12508330242276872,0.29161175273920775,0.3234056072155371,0.21017822761212568,-0.286209980328259,0.46174924870264233,-0.08234323776544762,-0.4443194691241525,-0.3669438378928617,0.22148262202881705,0.1358394592420962,0.3688651185100015,-0.11469332298505963,0.07575366841841265,-0.38149836363882556,0.36081667641925763,-0.3179279694011425,0.005931811373379429,0.11482171909061256,-0.031383468781881016,-0.07261427128604629,0.444405977639203,0.04795624067408562,-0.05403294367399611,0.09806312930967356,-0.2451185040685303,0.10674498202060224,0.21498547427389966,-0.04578577809144216,-0.014430230743149836,0.16081478208341698,0.04333201504966693,-0.10770064466953032,0.06637559478479736,0.6168861589961863,0.35594167006036465,-0.10765744121807554,0.471419330896642,0.08417097584789042,-0.21108530849380044,-0.32338485825235685,0.1726787350886611,0.2934497157850829,-0.14166543980118274,-0.5955005133699833,-0.30346626335361143,-0.2584529432088172,-0.20857982854597112,-0.11593958566266034,0.3834368850786259,-0.1876854524636882,0.27209656922825676,0.24454821856377598,-0.30435770171535326,0.0789571906686984,0.03383812798434799,0.5031638955299775,-0.33581568731303824,0.1756221347929521,0.1364590220200738,-0.22000474545245235,-0.08724917456870705,0.06194894342430637,-0.08514125306219912,0.13056879696243745,0.0701524078409901,-0.13763107607889838,-0.07986925243414224,-0.18065434167644123,-0.12953483278287442,-0.03139047632833361,-0.00906905633531837,0.014007729642948254,-0.018197255044467824,0.046151790312190855,0.024467822349277652,-0.012241347268572981,-0.0007568725792739227,0.01594851511102863,0.023560814974719704,0.010070371206196629,-0.016922750315777692,-0.016731446491988988,-0.03201065294798188,0.000010372561466306918,-0.00916541011349031,-0.0021463970786419276,-0.0007032941267613809,-0.0025622426043349325,0.0016905262833850695,0.01039885622563375,-0.006224795628589129,0.02103524246069719,0.014921816091383445,0.0018766141667775824,-0.000532268190092523,0.009407861063381429,0.016138450285296972,0.025459499294315412,-0.022962338377314397,0.02073759193775317,-0.017242427369648185,0.02237689288369752,-0.0037500581775852825,0.005647218747422749,-0.004800232089101335,-0.025920293503738145,-0.017959650203361842,0.0029134580024857432,-0.008283269276198001,0.014193423624348812,0.00839507264150539,-0.020952144903134635,-0.002696863502935846,0.01934963486522739,-0.05580838676780438,-0.031155385639502323,0.012253210667114923,-0.01914886522986775,0.02569940877219741,-0.003694614870035791,-0.018930734774504854,-0.005743297219963535,-0.0012439031494610071,0.007859148031458435,0.010645652548379432,-0.02423275871662356,0.003950014506360178,-0.013733321178755333,0.005596505771238265,-0.019956075125613905,0.011219620635746087,0.0009068957083995739,-0.013617666895486099,-0.016003525552653972,-0.0033294551903950945,0.005525594845106043,-0.01573364348362421,0.0004381024510920552,0.0033600760461174454,-0.007495144440950745,0.015046600521207662]};
+// 18 observations -> 8 tanh hidden units -> 8 bounded actions. No changes to physics or shot odds.
+const readNet=(w,x)=>{
+ const h=new Float64Array(8),y=new Float64Array(8);let k=0;
+ for(let i=0;i<8;i++){
+   let s=w[k++];for(let j=0;j<18;j++)s+=w[k++]*x[j];h[i]=Math.tanh(s);
+ }
+ for(let i=0;i<8;i++){
+   let s=w[k++];for(let j=0;j<8;j++)s+=w[k++]*h[j];y[i]=Math.tanh(s);
+ }
+ return y;
+};
+const zeroAction=[0,0,0,0,0,0,0,0];
+function decision(a){
+ const w=a.team?brains.red:brains.blue;
+ if(!w||a===me)return zeroAction;
+ if(a.policy&&a.nextRead>g.t)return a.policy;
+ const opp=a.team?O[a.man]:defender(a);
+ if(!opp)return zeroAction;
+ const f=toward(a,hoop),side=pt(-f.y*g.side,f.x*g.side);
+ const b=g.owner||g.flight||hoop;
+ const run=delta(a,opp),ov=vel(opp),ball=delta(a,b),shooter=delta(a,me);
+ const x=[(a.num-3)*.5,dist(a,hoop)/5-1,dot(f,vel(a))/5,dot(side,vel(a))/5,
+  clamp(dot(f,run)/2,-1,1),clamp(dot(side,run)/2,-1,1),dot(f,ov)/5,dot(side,ov)/5,
+  dot(f,ball)/9,dot(side,ball)/9,dot(f,shooter)/8,dot(side,shooter)/8,
+  +(b===a||opp===b),+(a===g.pick?.a||opp===g.pick?.a),+(a.team&&opp===me),
+  +(g.owner===me),dot(polar(a.face),toward(a,opp)),g.clock/7.5-1];
+ a.policy=readNet(w,x);a.nextRead=g.t+(a.team?a.read:.15);
+ return a.policy;
+}
+function steerNPC(a,dir,power,max,facing,dt,care){
+ const w=a.team?brains.red:brains.blue;
+ if(!w||a.stand){move(a,dir,power,max,facing,dt,care);return}
+ const z=decision(a),f=toward(a,hoop),side=pt(-f.y*g.side,f.x*g.side);
+ const gain=(a.team?.36:.38)*(g.pick?.a===a?.32:1)*ease(0,.18,power);
+ let motion=add(add(pt(dir.x*power,dir.y*power),f,z[0]*gain),side,z[1]*gain);
+ const p=clamp(hypot(motion.x,motion.y)*(1+.23*z[3]),0,1);
+ const watch=a.team?O[a.focus]:g.owner===a?me:g.owner||hoop;
+ const aim=facing+z[2]*.82*g.side+.45*z[7]*aimDiff(angle(a,watch),facing);
+ move(a,unit(motion),p,max,aim,dt,care);
+}
+// A screen leaves nominal assignments intact while each defender makes a local read.
+function noticeScreen(p,ch,big){
+ if(g.exchange)return;
+ const seen=(d,target)=>.5+.5*dot(polar(d.face),toward(d,target));
+ const inbox=(d,watch)=>({d,at:g.t+Math.max(.025,d.think)+d.read*(1-seen(d,watch))+.35*d.held,choice:null});
+ g.exchange={p,trail:inbox(ch,p.a),inside:inbox(big,me),began:g.t};
+}
+function exchangeRead(e,r){
+ const ch=e.trail.d,big=e.inside.d,d=r.d,s=e.p.a,z=decision(d);
+ const watch=d===ch?s:me;
+ const sight=.5+.5*dot(polar(d.face),toward(d,watch));
+ const view=next(me,.08+.23*sight);
+ const {follow,swap,show,helpTime}=coverage(ch,big,s);
+ const diff=arrival(ch,view)-arrival(big,view);
+ const advantage=1.55*clamp(diff,-.8,.8)+.58*interception(ch,view,s);
+ const switchValue=Math.log((swap+.015)/follow)+advantage+.98*z[4]-.55*(1-sight);
+ const showValue=Math.log((show+.015)/follow)+z[5]*1.16;
+ if(d===big&&showValue>Math.max(.06,switchValue)){
+   for(const guard of D)guard.help=0;
+   d.help=helpTime;d.think=0;label(d,'协防',.55);return 'help';
+ }
+ const change=switchValue>0;
+ d.temporary=change?(d===ch?s.i:me.i):d.man;
+ d.think=0;
+ return change?'swap':'stay';
+}
+function advanceExchange(){
+ const e=g.exchange;if(!e)return;
+ const x=e.trail,y=e.inside,ch=x.d,big=y.d,s=e.p.a;
+ const clear=()=>{delete ch.temporary;delete big.temporary;ch.think=0;big.think=0;g.exchange=null};
+ if(O[ch.man]!==me||O[big.man]!==s){clear();return}
+ for(const r of [x,y])if(!r.choice&&g.t>=r.at)r.choice=exchangeRead(e,r);
+ if(!x.choice||!y.choice)return;
+ if(y.choice==='help'){clear();return}
+ let swap=x.choice==='swap';
+ if(x.choice!==y.choice){
+   if(!e.conflict)e.conflict=g.t;
+   // Communication/recovery uses the players' new positions, not a random failure event.
+   if(g.t-e.conflict<ch.read+big.read*.72)return;
+   const a=next(me,.22),b=next(s,.22);
+   const paired=arrival(ch,a)+arrival(big,b),traded=arrival(big,a)+arrival(ch,b);
+   swap=traded+.04<paired;
+ }
+ if(swap){
+   [ch.man,big.man]=[big.man,ch.man];e.p.swapped=true;
+   ch.lag=.20;big.lag=.14;big.help=0;label(big,'换防',.55);
+ }
+ clear();
+}
+
 function movement(){
  if(stick.id!==null&&stick.strength>0)return pt(stick.x,stick.y);
  const check=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -691,8 +782,8 @@ function newPlay(ready=false){
  if(!stats.starts||stats.block!==block){
    stats.block=block;
    const sets=['wing','corner','top','wing','corner'];
-   for(let i=sets.length-1;i>1;i--){
-     const j=1+Math.floor(rand(0,i));[sets[i],sets[j]]=[sets[j],sets[i]];
+   for(let i=sets.length-1;i>0;i--){
+     const j=Math.floor(rand(0,i+1));[sets[i],sets[j]]=[sets[j],sets[i]];
    }
    stats.starts=sets.map(layout=>({layout,screen:rand(-.18,.18),tangent:rand(-.16,.16),anchor:rand(-.2,.2)}));
  }
@@ -842,6 +933,7 @@ function chooseOutlet(a,manual=false){
    else if(clear<.70)score-=2.2;
    if(dr<3.65&&r>1.1)score+=1.55;
    if(b.roll>0)score+=1.0;
+   if(!manual&&brains.blue&&b!==me)score+=.75*decision(b)[4]+.48*decision(a)[5]*clamp((6-dr)/4,-1,1);
    if(b.stand)score-=.9;
    if(b.i===1)score+=.36;
    if(b===me)score+=(r>1.53?2:.55)+(g.call>0?6:0);
@@ -950,7 +1042,7 @@ function quickTime(lay){
 function finishValue(a,p,r){
  const d=dist(p,hoop),layup=d<3.55,points=three(p)?3:2;
  const open=openness(r);
- const chance=teammateChance(open,d,points,layup);
+ const chance=teammateChance(open,d,points,layup,a);
  return points*chance + (layup&&r>1.57?.18:0) + (a.roll>0?.06:0);
 }
 function teamFinish(a){
@@ -967,6 +1059,7 @@ function teamFinish(a){
      const predicted=Math.min(...D.map(d=>dist(next(d,Math.min(.25,travel)),p)));
      const space=Math.min(room(b),predicted+.20);
      let value=finishValue(b,p,space)-.13*travel-Math.max(0,.93-gap)*.65;
+     if(brains.blue)value+=.19*decision(a)[5]+.17*decision(b)[6];
      if(value>best){best=value;target=b}
    }
    if(target&&pass(target)){
@@ -1072,13 +1165,14 @@ function gather(a){
  if(cutting)g.braking=null;
  if(a!==me)label(a,lay?'上篮':'准备出手',.44);
 }
-function teammateChance(open,dr,value,near){
- // Reward uncontested catches, while leaving closely guarded teammates weak.
- // This function is shared by on-ball shot selection and the final release.
+function teammateChance(open,dr,value,near,a){
+ // The same grade is used for the receiver forecast and the actual release.
+ const inside=(a.num-2)/3;
  const clean=ease(.33,.90,open);
- const p=near ? .21+.71*open : value===3
-   ? .058+.32*open+.142*clean
-   : .10+.38*open+.12*clean;
+ const tough=mix(.178,.284,inside),free=mix(.91,.935,inside);
+ const p=near?mix(tough,free,open):value===3
+   ? .058+.32*open+.142*clean+(.035-.085*inside)*(.23+.77*open)
+   : .10+.38*open+.12*clean+(.019-.038*inside)*open;
  return clamp(p-Math.max(0,dr-8)*.10,.035,.98);
 }
 function shooterChance(open,dr,value,near){
@@ -1118,7 +1212,7 @@ function shoot(){
  const open=openness(r);
  const close=dr<2.45;
  const chance=a===me?shooterChance:teammateChance;
- const p=chance(open,dr,value,c.lay||close);
+ const p=chance(open,dr,value,c.lay||close,a);
  const make=Math.random()<p,dir=unit(pt(rand(-1,1),rand(-1,1)));
  const into=make?hoop:add(hoop,dir,.245),tip=add(a,toward(a,hoop),.26);
  const assisted=a!==me&&g.lastPasser===me&&g.held<3.25;
@@ -1156,14 +1250,14 @@ function ballAI(){
  if(!a||a===me||g.action||g.finish||g.check>0)return;
  g.check=.092;
  const t=g.held,age=g.t,open=room(a),distH=dist(a,hoop);
- const toMe=lane(a,me),meRoom=room(me);
- if(g.call>0&&t>.17&&toMe>=.45&&dist(a,me)>.8){pass(me);return}
+ const z=decision(a),toMe=lane(a,me),meRoom=room(me);
+ if(g.call>0&&t>.17-.045*z[4]&&toMe>=Math.max(.43,.45-.075*z[5])&&dist(a,me)>.8){pass(me);return}
  if(g.clock<1.08){gather(a);return}
  if(t<.30)return;
  const fed=g.lastPasser===me;
- const free=open>1.97||(distH<2.55&&open>1.13);
+ const free=open>1.97-.38*z[6]||(distH<2.55&&open>1.13-.22*z[6]);
  if((distH<2.6&&free||fed&&free||free&&age>3.4&&t>1.05)&&g.call===0){gather(a);return}
- if(g.call<=0&&t>.76&&meRoom>1.91&&toMe>.62&&age>3.55&&dist(me,hoop)<8.1&&speed(me)>1.3){pass(me);return}
+ if(g.call<=0&&t>.76&&meRoom>1.91-.27*z[5]&&toMe>.62&&age>3.55-.91*z[4]&&dist(me,hoop)<8.1&&speed(me)>1.3){pass(me);return}
  const best=chooseOutlet(a);
  const roller=O.find(b=>b!==a&&b!==me&&b.roll>0&&dist(b,hoop)<2.5&&room(b)>1.32&&lane(a,b)>.58);
  if(roller&&age>1.9&&g.call===0){pass(roller);return}
@@ -1240,7 +1334,7 @@ function setPick(dt){
      const eta=Math.max(.04,need/4.15+Math.min(.27,need*.26)-running*.049);
      const slack=k/Math.max(3.2,speed(me))-eta;
      if(slack<-.14)continue;
-     const cost=need*.48+Math.abs(k-3.1)*.28-1.2*Math.min(.2,slack)+(a.i===2||a.i===3?-.28:.16);
+     const cost=need*.48+Math.abs(k-3.1)*.28-1.2*Math.min(.2,slack)+(a.i===2||a.i===3?-.28:.16)-.69*decision(a)[7];
      if(cost<min){best={a,spot:target,set:false,life:eta+.53,used:0};min=cost}
    }
  }
@@ -1317,6 +1411,7 @@ function coverPick(dt){
  if(dist(ch,p.a)>1.75&&g.t-p.used<DEFENSE.initialHelp)return;
  p.read=true;
  g.obs.lastPick=g.t;g.obs.picks++;
+ if(brains.red){noticeScreen(p,ch,big);return}
  const {follow,swap,show,helpTime}=coverage(ch,big,p.a);
  const draw=Math.random()*(follow+swap+show);
  if(draw<swap){
@@ -1330,7 +1425,7 @@ function coverPick(dt){
  }
 }
 function defend(d){
- const own=O[d.man],primary=own===me,has=g.owner===own;
+ const own=O[d.temporary??d.man],primary=own===me,has=g.owner===own;
  if(d.help>0&&(has||g.flight?.b===own||g.flight?.a===me))d.help=0;
  const chase=d.help>0?me:own;
  const contest=g.owner===chase||g.flight?.b===chase&&g.flight.age>.19;
@@ -1374,6 +1469,11 @@ function defend(d){
    }
  }
  d.focus=chase.i;
+ if(brains.red){
+   const z=decision(d);
+   goal=add(goal,vel(chase),.105*z[6]);
+   goal=add(goal,toward(chase,hoop),.23*z[5]);
+ }
  d.goal=inCourt(supportGoal(d,hedgeOrTrail(d,goal,own)));
  d.think=d.read*(chasing?1:1.02)*(close<1.5?1.06:1);
 }
@@ -1388,7 +1488,8 @@ function move(a,dir,power,maxSpeed,face,dt,care=false){
  const hasDir=Math.abs(dir.x)+Math.abs(dir.y)>.001;
  const speed0=speed(a);
  const handling=a===me&&!!g.dribble;
- const turn=(care?9.8:8.8-speed0*.49)*a.mobility*(handling?HANDLE.turn:1);
+ const teammate=!a.team&&a!==me;
+ const turn=(care?9.8:8.8-speed0*.49)*a.mobility*(handling?HANDLE.turn:teammate?.95:1);
  a.face+=clamp(aimDiff(face,a.face),-turn*dt,turn*dt);
  const forward=dot(polar(a.face),dir);
  let v=hasDir?power*maxSpeed*(.69+.31*forward):0;
@@ -1396,7 +1497,7 @@ function move(a,dir,power,maxSpeed,face,dt,care=false){
  let dx=tx-a.vx,dy=ty-a.vy;
  const n=hypot(dx,dy);
  const brake=a.vx*dx+a.vy*dy<-.08||!hasDir;
- const accel=brake?(a.team?DEFENSE.braking:15.5):(a.team?DEFENSE.acceleration:11.7);
+ const accel=a===me?(brake?15.5:11.7):(brake?DEFENSE.braking:DEFENSE.acceleration)*(teammate?.955:1);
  const step=accel*a.mobility*(handling?(brake?HANDLE.brake:HANDLE.accel):1)*(a.held>0?.44:1)*dt;
  if(n>step){dx*=step/n;dy*=step/n}
  a.vx+=dx;a.vy+=dy;
@@ -1494,6 +1595,7 @@ function stepTrap(dt){
  }
 }
 function driveActor(a,dt){
+ a.fromX=a.x;a.fromY=a.y;
  a.think-=dt;a.help=Math.max(0,a.help-dt);a.held=Math.max(0,a.held-dt);
  a.slow=Math.max(0,a.slow-dt);a.roll=Math.max(0,a.roll-dt);a.lag=Math.max(0,a.lag-dt);
  if(a.hintTime>0)a.hintTime-=dt;
@@ -1550,13 +1652,13 @@ function driveActor(a,dt){
  let d=dist(a,tgt),dir=toward(a,tgt);
  const holder=g.owner===a,screen=a.stand;
  const setting=g.pick?.a===a&&!screen;
- const max=a.team?a.top:holder?2.39:screen?1.4:setting?4.20*a.mobility:4.02*a.mobility;
+ const max=a.team?a.top:holder?2.43*a.mobility:screen?1.4:setting?4.28*a.mobility:4.12*a.mobility;
  let power=clamp((d-.055)/(a.team?1:setting?.74:1.16),0,1);
  const look=a.team?O[a.focus]:holder?me:g.owner||hoop;
  if(d<.07||screen&&d<.16)power=0;
  if(a.team&&a.lag>0)power*=.86;
  const facing=d>1.15&&!screen&&!(a.team&&g.dribble&&dist(a,me)<1.8)?angle(a,tgt):angle(a,look);
- move(a,dir,power,max,facing,dt,d<1.2);
+ steerNPC(a,dir,power,max,facing,dt,d<1.2);
 }
 function constrain(a){
  const x=clamp(a.x,-7.16,7.16),y=clamp(a.y,.39,10.48);
@@ -1572,45 +1674,36 @@ function bump(dt){
      const distance=bodyRadius(a,nx,ny)+bodyRadius(b,nx,ny);
      if(gap>=distance)continue;
      const same=a.team===b.team;
-     const push=distance-gap+.0003;
-     if(a===me&&g.owner===me&&!g.dribble&&!(g.action?.advance>0)){
-       // With a planted pivot, contact can neither carry nor shove the ball holder.
-       b.x+=nx*push;b.y+=ny*push;
-       const into=Math.min(0,b.vx*nx+b.vy*ny);
-       b.vx-=into*nx;b.vy-=into*ny;
-       continue;
+     // Remove only the approach made by each runner during this tick. Offense
+     // precedes defense in all[]. A defender can never lend the runner velocity.
+     const overlap=distance-gap;
+     if(overlap<1e-8)continue;
+     const towardA=Math.max(0,(a.x-(a.fromX??a.x))*nx+(a.y-(a.fromY??a.y))*ny);
+     const towardB=Math.max(0,-(b.x-(b.fromX??b.x))*nx-(b.y-(b.fromY??b.y))*ny);
+     const approach=towardA+towardB;
+     // Turning, clamping at the sideline or a third body can create residual overlap.
+     // Keep an idle attacker in place, including off-ball cutters and set screens.
+     let undoA=approach>0?Math.min(towardA,overlap*towardA/approach):0;
+     if(towardA>0&&towardB===0&&speed(b)<.001)undoA=overlap;
+     if(same&&approach===0&&b.stand&&!a.stand&&a!==me)undoA=overlap;
+     const undoB=overlap-undoA;
+     a.x-=nx*undoA;a.y-=ny*undoA;b.x+=nx*undoB;b.y+=ny*undoB;
+     const va=a.vx*nx+a.vy*ny,vb=b.vx*nx+b.vy*ny,rel=va-vb;
+     if(rel>0){
+       // A glancing collision preserves each player's own tangential speed.
+       const stopA=Math.min(rel,Math.max(0,va)),stopB=Math.min(rel,Math.max(0,-vb));
+       a.vx-=nx*stopA;a.vy-=ny*stopA;
+       b.vx+=nx*stopB;b.vy+=ny*stopB;
      }
      const faceOn=a===me&&b.team&&-(nx*Math.cos(b.face)+ny*Math.sin(b.face))>.70;
      const drive=g.action?.a===me?g.action.off:g.intent;
-     const direct=faceOn&&drive.x*nx+drive.y*ny>.91;
-     const planted=direct&&speed(b)<1.85;
-     if(planted){
-       // Stop the runner on contact. Do not carry the set defender backwards.
-       a.x-=nx*push;a.y-=ny*push;
-       if(a.vx*nx+a.vy*ny>0){a.vx=0;a.vy=0}
-       const closing=Math.min(0,b.vx*nx+b.vy*ny);
-       b.vx-=closing*nx;b.vy-=closing*ny;
+     if(faceOn&&drive.x*nx+drive.y*ny>.91&&speed(b)<1.85&&va>0&&rel>0){
+       a.vx=0;a.vy=0;
        if(g.t-g.stopAt>.48){
          tone(106,49,.088,.05);
          if(!g.action)say('防守人已经站稳，正面突破受阻。',.65);
        }
        g.stopper=b;g.stopAt=g.t;
-       continue;
-     }
-     const wa=a.stand?.026:a===me?.52:a===g.action?.a?.36:1;
-     const wb=b.stand?.026:b===me?.52:b===g.action?.a?.36:1;
-     const share=faceOn?.83:wa/(wa+wb);
-     a.x-=nx*push*share;a.y-=ny*push*share;b.x+=nx*push*(1-share);b.y+=ny*push*(1-share);
-     const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
-     if(rel>0){
-       a.vx-=nx*rel*share;a.vy-=ny*rel*share;
-       b.vx+=nx*rel*(1-share);b.vy+=ny*rel*(1-share);
-     }
-     if(faceOn&&rel>0){
-       // On a glancing blow keep the tangent; no automatic choice of left or right.
-       const shove=Math.min(rel*(1-share),Math.max(0,b.vx*nx+b.vy*ny-1.15));
-       b.vx-=shove*nx;b.vy-=shove*ny;
-       a.vx-=shove*nx;a.vy-=shove*ny;
      }
      if(!same&&a.stand&&b.man===0&&n===0){
        if(b.held<=0&&rel>1.0){label(a,'挡住了',.61);tone(135,70,.10,.075)}
@@ -1654,6 +1747,7 @@ function update(dt){
  g.readSupport-=dt;
  if(g.readSupport<=0){planPressure();g.readSupport=DEFENSE.supportRead}
  coverPick(dt);
+ if(g.exchange)advanceExchange();
  if(g.action)g.action.age+=dt;
  for(const a of all)driveActor(a,dt);
  bump(dt);
