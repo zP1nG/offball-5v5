@@ -79,12 +79,6 @@ h2{font-size:14px;font-weight:670;letter-spacing:.04em;margin:0}
 kbd{font:600 13px/1.2 var(--mono);background:#333d46;min-width:25px;text-align:center;padding:4px 6px;display:inline-block;border:1px solid #ffffff1a;border-bottom:2px solid #101419;border-radius:5px;color:#fff}
 #guide .passKey kbd{background:var(--lime);color:#161c14}
 #guide .shotKey kbd{background:var(--gold,#ffce65);color:#161c14}
-.guideTop{grid-column:1/-1}
-#catchMode{border:0;background:none;padding:0;height:24px;gap:6px;font-size:12px;color:#d5e1e4}
-#catchMode i{width:27px;height:16px;background:#53606a;border-radius:10px;display:flex;align-items:center;padding:2px}
-#catchMode i:after{content:"";border-radius:50%;width:12px;height:12px;background:#f5fafb}
-#catchMode[aria-pressed=true] i{background:var(--lime);justify-content:flex-end}
-#catchMode[aria-pressed=true] i:after{background:#122024}
 #guide small{display:block;white-space:pre-line;color:#c0cbd0;border-top:1px solid var(--line);padding-top:10px;line-height:1.6;font-size:12px}
 footer{height:44px;color:#aeb9bf;font-size:12px}
 .chips{gap:18px}
@@ -196,10 +190,6 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .pad header #longMode{display:none}
 .pad #touchOptions{align-self:center;align-items:center;gap:14px;flex:none}
 .pad #touchOptions button{height:36px;border:none;display:flex;gap:7px;background:none;padding:0 6px;flex:none}
-#touchSwitch i{width:30px;height:18px;background:#53606a;border-radius:10px;display:flex;align-items:center;padding:3px}
-#touchSwitch i:after{content:"";border-radius:50%;width:12px;height:12px;background:#f5fafb}
-#touchSwitch[aria-pressed=true] i{background:var(--lime);justify-content:flex-end}
-#touchSwitch[aria-pressed=true] i:after{background:#122024}
 .pad #touchDeck{order:1}
 @media(max-height:740px) and (orientation:portrait){
  .pad main{--stick:min(31vw,19dvh);--key:min(17vw,10.9dvh);gap:3px;justify-content:space-around}
@@ -321,7 +311,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
    <div class="signal"><span>传球线<b id="lane"></b></span><span>出手空间<b id="space"></b></span></div>
   </section>
   <section class="panel" id="guide">
-   <div class="row guideTop"><h2>键盘操作</h2><button id="catchMode" type="button" aria-pressed="false" title="切换接球即投 (F)">接球即投<i aria-hidden="true"></i></button></div>
+   <h2>键盘操作</h2>
    <div class="key"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>无球跑位</div>
    <div class="key shotKey"><div><kbd>J</kbd></div>投篮 / 让队友终结</div>
    <div class="key passKey"><div><kbd>K</kbd></div>要球 / 传球</div>
@@ -343,7 +333,6 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </div>
 <div class="mobile" id="touchOptions">
  <button type="button" id="touchLongMode" class="lengthSwitch" role="switch" aria-checked="false"><span id="touchLongLabel">100 球</span><i aria-hidden="true"></i></button>
- <button type="button" id="touchSwitch" aria-pressed="false">接球即投<i aria-hidden="true"></i></button>
 </div>
 <footer>
  <div class="chips"><span><i style="background:var(--lime)"></i>你 · 1 号</span><span><i style="background:#539aff"></i>队友</span><span><i style="background:#fa7259"></i>防守</span><span><i class="screen"></i>掩护</span></div>
@@ -375,7 +364,7 @@ const LIME='#d2ff55', GOLD='#ffce65', RED='#ff876f', BLUE='#76d7ff';
 const CATCH_RELEASE=.40, LAYUP_RELEASE=.48, QUICK=.40, NORMAL=.70, BLOCK=10, LONG_GAME=100, SHOT_CLOCK=15;
 const CATCH_INPUT_WINDOW=.20;
 const CUT_WINDOW=.45, STEP_RANGE=4.45, RUN_IN_LIMIT=6, FINISH_SPEED=5.2;
-let fastRelease=true, autoCatch=false, longMode=false, historyOffset=0;
+let fastRelease=true, longMode=false, historyOffset=0;
 let O,D,all,me,g,stats,paused=false,sound=true,ac,frameTime=0,acc=0,wall=0;
 const stopAt=p=>({x:p.x,y:p.y});
 function voice(){
@@ -403,17 +392,17 @@ const jerseys=[1,2,5,4,3];
 function actor(i,team,x,y){
  const num=jerseys[i];
  const rad=(!team&&i===0)?.382:(i===2||i===3)?.36:.33;
- return {i,team,num,x,y,vx:0,vy:0,face:team?PI/2:-PI/2,rad,goal:pt(x,y),top:team?4.56:i===0?5.28:4.4,
+ return {i,team,num,x,y,vx:0,vy:0,face:team?PI/2:-PI/2,rad,goal:pt(x,y),top:team?(i===2||i===3?DEFENSE.bigSpeed:DEFENSE.guardSpeed):i===0?5.28:4.4,
  think:0,man:i,lag:0,held:0,roll:0,stand:0,help:0,slow:0,focus:0,hint:'',hintTime:0};
 }
 // Short-term scouting. Only completed plays update the team's expectations.
 // Every possession counts once. A make carries a little more weight than a miss.
 function newScout(){
- return {route:0,picks:0,rim:0,range:0,quick:0,passOut:0,receivers:[0,0,0,0,0]};
+ return {scoring:[0,0,0,0,0],route:0,picks:0,rim:0,range:0,quick:0,passOut:0,receivers:[0,0,0,0,0]};
 }
 function learnPlay(){
  const m=stats.scout,o=g.obs,s=g.shot;
- const decay=0.76;
+ const decay=DEFENSE.memory;
  const learn=(old,v)=>mix(old,v,1-decay);
  const own=s?.a===me,perimeter=s?clamp((s.dr-2.3)/4.2,0,1):0;
  const danger=s?.make?1:.68;
@@ -422,6 +411,11 @@ function learnPlay(){
  m.route=learn(m.route,clamp(o.progress/2.15,-1,1));
  m.picks=learn(m.picks,clamp(o.picks*.4+lastPick*.60,0,1));
  m.quick=learn(m.quick,quick);
+ // Recent makes invite extra attention. The next read still depends on where the help is.
+ for(const a of O){
+   const scored=s?.a===a&&s.make;
+   m.scoring[a.i]=learn(m.scoring[a.i],scored?(s.value??(s.dr>6.75?3:2))/3:0);
+ }
  m.range=learn(m.range,own?perimeter*danger:0);
  m.rim=learn(m.rim,own?(1-perimeter)*danger:0);
  m.passOut=learn(m.passOut,1-Math.exp(-o.passes*1.45));
@@ -430,21 +424,230 @@ function learnPlay(){
    m.receivers[i]=learn(m.receivers[i],clamp(threat+.27*o.targets[i],0,1));
  }
 }
-// Ratings shift decisions and positioning, never the opponent's physical abilities.
+// All defenders share these tuning values. No route names, scripted counters or round numbers.
+// Distances are metres and times are seconds.
+const DEFENSE={
+ guardSpeed:4.99, bigSpeed:4.72, acceleration:10.35, braking:12.25,
+ readMin:.12, readMax:.21, anticipation:.17, pursuitLead:.13,
+ // An early step is reversible. A committed switch changes assignments.
+ horizon:1.08, exitLead:1.04, shade:.78, goAround:.45, clearance:.18,
+ viewDecay:.38, riskShade:.18, approachWidth:1.95, initialHelp:.15,
+ chaseTime:.06, chasePicks:.05, recovery:.40,
+ memory:.76, heatPressure:1.45, heatTime:.30,
+ swapBias:-.76, helpBias:-1.15, urgency:{quick:.70,range:.80,screen:.55},
+ risk:{pass:1.45,roller:1.5,paint:.44}, timeEdge:1.25,
+ neutralGap:1.20, shooterBias:.10, tighten:.35,
+ heatLow:0.06, heatHigh:0.86, laneDepth:1.18, rotationSpeed:3.1,
+ riskCost:0.83, minBenefit:.015, fullBenefit:.51, supportRead:.17,
+ helpBase:.68, helpMin:.46, helpMax:1.72
+};
+const historyPressure=(m)=>m.quick*DEFENSE.urgency.quick+m.range*DEFENSE.urgency.range+m.picks*DEFENSE.urgency.screen;
+const costOfLeaving=(m,s)=>m.passOut*DEFENSE.risk.pass+m.receivers[s.i]*DEFENSE.risk.roller;
+function arrival(a,target){
+ const direction=toward(a,target),distLeft=dist(a,target);
+ const start=dot(direction,vel(a)),max=a.top;
+ const accel=DEFENSE.acceleration;
+ const t=(max-start)/accel;
+ const ramp=(max+start)*t/2;
+ const travel=distLeft>ramp?t+(distLeft-ramp)/max:(Math.sqrt(start*start+2*accel*distLeft)-start)/accel;
+ const angleCost=.09*(1-dot(polar(a.face),direction));
+ return travel+angleCost+a.read*.5+a.held*.7;
+}
+function interception(a,goal,s){
+ const towardGoal=delta(a,goal),v2=dot(towardGoal,towardGoal);
+ const t=clamp(dot(delta(a,s),towardGoal)/(v2||1),0,1);
+ const clearance=dist(add(a,towardGoal,t),s);
+ return (1-ease(a.rad+s.rad-.08,a.rad+s.rad+.22,clearance))*ease(0,.25,t);
+}
+// Estimate where the runner will exit using only visible velocity and body positions.
+// Smooth confidence lets a helper show early, then recover if the runner cuts away.
+function observePick(p,dt){
+ const s=p.a,run=vel(me),v=speed(me),heading=unit(run);
+ const deltaS=delta(me,s),forward=dot(deltaS,heading);
+ const normal=pt(-heading.y,heading.x),offset=-dot(deltaS,normal);
+ const meet=forward/Math.max(v,.25);
+ const confidence=ease(.38,2.6,v)*ease(-.20,.20,meet)*
+   (1-ease(.35,DEFENSE.horizon,meet))*(1-ease(.68,DEFENSE.approachWidth,Math.abs(offset)));
+ const old=p.view;
+ const prior=(old?.confidence||0)*Math.exp(-dt/DEFENSE.viewDecay);
+ if(old&&prior>=confidence){old.confidence=prior;return}
+ const side=Math.tanh(3*offset+dot(normal,toward(hoop,s))*.30);
+ const exit=inCourt(add(add(s,heading,DEFENSE.exitLead),normal,side*(me.rad+s.rad)));
+ p.view={exit,confidence,heading};
+}
+// Use the time saved by taking over, not just the current distance to the shooter.
 function coverage(ch,big,screen){
- const m=stats.scout;
+ const m=stats.scout,params=DEFENSE;
  const gap=dist(big,me),trail=dot(toward(ch,me),unit(vel(me)));
  const beat=clamp(trail*.55+(ch.held>0?.7:0)+(dist(ch,me)-1.25)*.36,0,1);
- const urgency=m.quick*.7+m.range*.8+m.picks*.55;
- const price=m.passOut*1.45+m.receivers[screen.i]*1.5;
- const reach=clamp((4.8-gap)/2,0,1);
+ const urgency=historyPressure(m),price=costOfLeaving(m,screen);
+ const view=g.pick?.view;
+ const target=view?lerp(next(me,.25),view.exit,view.confidence):next(me,.25);
+ const edge=clamp(arrival(ch,target)+interception(ch,target,screen)*.22-arrival(big,target),-.6,.6);
+ const reach=1-ease(2.8,4.8,gap);
  const switchCost=clamp((dist(ch,screen)-1.4)*.6,0,1);
- const follow=1+2.8*clamp((gap-dist(ch,me)-.45)/1.6,0,1)*(1-beat);
- const swap=reach*Math.exp(-.76+1.32*beat+.66*urgency-switchCost-.45*price);
- const show=reach*Math.exp(-1.15+.93*beat+1.05*urgency-price-.44*m.rim);
- const helpTime=clamp(.68+.4*urgency-.23*price,.46,1.62);
+ const follow=1+2.05*clamp((gap-dist(ch,me)-.45)/1.6,0,1)*(1-beat);
+ const swap=reach*Math.exp(params.swapBias+1.32*beat+.66*urgency-switchCost-.45*price+params.timeEdge*edge);
+ const rotation=rotationCost(big,ch,g.owner||g.flight?.b||me);
+ const show=reach*Math.exp(params.helpBias-.68*rotation+.93*beat+1.05*urgency+params.heatPressure*heatFor(me)-price-params.risk.paint*m.rim+.75*edge);
+ const helpTime=clamp(params.helpBase+.40*urgency+params.heatTime*heatFor(me)-.23*price,params.helpMin,params.helpMax);
  return {follow,swap,show,helpTime};
 }
+function hedgeOrTrail(d,goal,own){
+ const p=g.pick;
+ if(!p?.set||!p.view||p.swapped||g.owner===p.a||g.flight?.b===p.a)return goal;
+ const s=p.a,m=stats.scout,read=p.view;
+ if(own===s){
+   // Watch the roll man. If chasing the shooter costs too much, stay within recovery distance.
+   const benefit=arrival(defender(me),read.exit)-arrival(d,read.exit);
+   const step=DEFENSE.shade+.16*m.range+.13*heatFor(me)+.15*benefit-DEFENSE.riskShade*costOfLeaving(m,s)-.19*m.rim;
+   const interest=d.help>0?.62:clamp(step,.25,1);
+   return lerp(goal,read.exit,interest*read.confidence);
+ }
+ if(own!==me||d.help>0)return goal;
+ const inWay=interception(d,goal,s);
+ if(!inWay)return goal;
+ // Compare the two shoulders by travel cost. This does not alter actual collision bounds.
+ const dir=toward(d,goal),side=pt(-dir.y,dir.x);
+ const offset=d.rad+s.rad+DEFENSE.clearance;
+ const left=add(s,side,-offset),right=add(s,side,offset);
+ const cost=t=>arrival(d,t)+dist(t,goal)/d.top+(.25*m.rim-.22*m.range)*dot(toward(s,t),toward(hoop,s));
+ const best=cost(left)<cost(right)?left:right;
+ return lerp(goal,best,clamp(DEFENSE.goAround*inWay,0,1));
+}
+// Work out how much coverage each available spot adds to the group.
+// No fixed interceptor: both defenders may take either of the two spots.
+function heatFor(a,m=stats.scout){
+ const points=m.scoring;
+ return Math.max(0,points[a.i]-(points.reduce((x,y)=>x+y,0)-points[a.i])*.25);
+}
+function markingGap(a){
+ const p=DEFENSE;
+ return p.neutralGap-(a===me?p.shooterBias:0)-p.tighten*heatFor(a);
+}
+function threatOf(a){
+ const b=g.owner||g.flight?.b;
+ const near=1-ease(1.6,4.2,dist(a,hoop));
+ return .55+.65*near+.8*heatFor(a)+.24*stats.scout.receivers[a.i]+.28*(a.roll>0)+.23*(b&&lane(b,a)>.72?1:0);
+}
+function anchor(a){
+ const at=next(a,.16);
+ return add(at,toward(at,hoop),.86);
+}
+function splitCover(a,b,ball){
+ const p=anchor(a),q=anchor(b),va=threatOf(a),vb=threatOf(b);
+ const mid=lerp(p,q,vb/(va+vb));
+ const roomToReach=(who,pos,weight)=>{
+   const time=passTime(ball,who)+.42;
+   const radius=1.05+time*DEFENSE.rotationSpeed;
+   return weight*Math.max(0,dist(mid,pos)-radius);
+ };
+ const uncovered=Math.max(roomToReach(a,p,va),roomToReach(b,q,vb));
+ return {mid,uncovered};
+}
+function rotationCost(extra,direct,ball){
+ const left=O[extra.man];
+ if(left===ball)return 3;
+ let cost=3;
+ for(const third of D){
+   const other=O[third.man];
+   if(third===extra||third===direct||other===ball)continue;
+   const split=splitCover(left,other,ball);
+   cost=Math.min(cost,split.uncovered+.29*arrival(third,split.mid));
+ }
+ return cost;
+}
+// On a real pass, compare the time to close out at the catch point and the time
+// to recover to the other threat. Discard assignments that have already changed.
+function rotateOnPass(receiver,dest){
+ const q=g.support;
+ if(!q||!q.weight||receiver!==q.left&&receiver!==q.other)return;
+ const {extra,third,left,other}=q;
+ if(O[extra.man]!==left||O[third.man]!==other)return;
+ const x=receiver===left?extra:third,y=x===extra?third:extra;
+ const rest=anchor(receiver===left?other:left);
+ const stay=arrival(x,dest)+.48*arrival(y,rest);
+ const rotate=arrival(y,dest)+.48*arrival(x,rest);
+ if(rotate+.12<stay){
+   [x.man,y.man]=[y.man,x.man];
+   x.help=0;y.help=0;
+   x.think=Math.min(x.think,x.read);y.think=Math.min(y.think,y.read);
+   label(y,'轮转',.5);
+ }
+ g.support=null;
+}
+function planPressure(){
+ const m=stats.scout,p=DEFENSE,ball=g.owner||g.flight?.b;
+ const prev=g.support;
+ g.support=null;
+ if(!ball||g.shot)return;
+ let best=-Infinity;
+ const helper=D.find(d=>d.help>0);
+ for(const target of O){
+   const heat=heatFor(target);
+   const screenHelp=helper&&target===me;
+   const attention=ease(p.heatLow,p.heatHigh,heat);
+   if(!attention&&!screenHelp)continue;
+   const direct=defender(target),future=next(target,.22);
+   const basket=toward(future,hoop);
+   const outlet=g.flight?.b===target?g.flight:ball;
+   const source=toward(future,outlet);
+   const ballSide=dot(basket,source);
+   const wing=pt(-basket.y,basket.x);
+   // When passing and shooting lanes coincide the marginal value of a second man falls.
+   const overlap=ease(.35,1,ballSide);
+   const mark=inCourt(add(future,basket,.80));
+   const line=inCourt(add(future,source,Math.min(p.laneDepth,dist(future,outlet)*.45)));
+   const goal=target===ball&&!g.flight?add(mark,wing,1.04):line;
+   const value=Math.max(attention,screenHelp?.78:0)*(1-.31*overlap);
+   for(const extra of D){
+     if(extra===direct||O[extra.man]===ball||helper&&extra!==helper)continue;
+     const left=O[extra.man];
+     // Compare arrival times for both assignments, including the cost of crossing paths.
+     const stay=arrival(direct,mark)+arrival(extra,goal);
+     const trade=arrival(direct,goal)+arrival(extra,mark)+.08;
+     const flip=trade<stay,travel=Math.min(stay,trade);
+     for(const third of D){
+       if(third===extra||third===direct||O[third.man]===ball)continue;
+       const other=O[third.man],split=splitCover(left,other,ball);
+       const rotate=arrival(third,split.mid);
+       const risk=split.uncovered+.29*rotate+.42*heatFor(left)+.23*m.passOut+.36*(left.roll>0);
+       const fit=value-p.riskCost*risk-.12*travel;
+       const continuing=prev?.extra===extra&&prev.third===third&&prev.target===target;
+       const merit=fit+(continuing ? .12 : 0);
+       if(merit<=best)continue;
+       best=merit;
+       const weight=screenHelp ? .88*(1-ease(.43,1.4,risk)) : ease(p.minBenefit,p.fullBenefit,fit);
+       g.support={extra,direct,third,target,left,other,mid:split.mid,weight,
+         directPt:flip?goal:mark,extraPt:flip?mark:goal};
+     }
+   }
+ }
+}
+function supportGoal(d,goal){
+ const plan=g.support;
+ if(!plan||!plan.weight)return goal;
+ const {extra,direct,third,target,left,other,mid,weight}=plan;
+ if(O[direct.man]!==target||O[extra.man]!==left||O[third.man]!==other)return goal;
+ const b=g.flight?.b||g.owner;
+ if(b===left||b===other)return goal;
+ if(d===third)return lerp(goal,mid,weight);
+ if(d!==direct&&d!==extra)return goal;
+ let spot=d===extra?plan.extraPt:plan.directPt;
+ if(g.flight?.b===target){
+   // A pass is live: reach a point on the remaining ball path only when close enough.
+   const f=g.flight,lead=next(target,Math.max(0,f.time-f.age));
+   const point=add(lead,toward(lead,f),Math.min(DEFENSE.laneDepth,dist(f,lead)*.62));
+   const edge=(f.time-f.age)-arrival(d,point);
+   const otherDef=d===extra?direct:extra;
+   const leadTime=arrival(otherDef,point)-arrival(d,point);
+   const attack=ease(-.27,.02,edge)*ease(-.04,.20,leadTime);
+   spot=lerp(spot,point,attack);
+ }
+ const blend=(d===direct?.75:1)*weight;
+ return lerp(goal,spot,blend);
+}
+
 function boot(){
  if(padMode)clearTouches();
  historyOffset=0;
@@ -475,10 +678,10 @@ function newPlay(ready=false){
  D=guards.map(([x,y],i)=>actor(i,1,x*side,y));
  all=O.concat(D);me=O[0];
  for(const a of O)a.face=angle(a,hoop);
- for(const d of D){d.face=angle(d,O[d.man]);d.read=rand(.12,.22);d.top+=rand(-.12,.20)}
+ for(const d of D){d.face=angle(d,O[d.man]);d.read=rand(DEFENSE.readMin,DEFENSE.readMax);d.top+=rand(-.1,.10)}
  g={mode:ready?'ready':'play',side,clock:SHOT_CLOCK,t:0,owner:O[1],lastPasser:null,held:0,call:0,commands:[],sealed:false,action:null,flight:null,shot:null,dead:0,
    finish:null,msg:'',ttl:0,points:0,flash:0,tag:'',plan:0,nextPick:0,check:.15,hop:0,nextCut:1.8,
-   intent:pt(0,0),catchVelocity:null,cut:false,braking:null,stopper:null,stopAt:-5,origin:stopAt(me),openingDir:toward(me,O[2]),
+   support:null,readSupport:0,intent:pt(0,0),catchVelocity:null,cut:false,braking:null,stopper:null,stopAt:-5,origin:stopAt(me),openingDir:toward(me,O[2]),
    obs:{progress:0,lastPick:-100,picks:0,passes:0,targets:[0,0,0,0,0]},passTip:null,
    pick:{a:O[2],spot:stopAt(O[2]),life:3.6,set:true,used:0},sparks:[],trails:[],trailT:0,};
  O[2].stand=1;
@@ -487,8 +690,12 @@ function newPlay(ready=false){
  const mark=D[0];
  const lean=add(add(me,g.openingDir,1.29),toward(hoop,me),0.2);
  const offset=lerp(mark,lean,shade);
- const startGuard=inCourt(add(me,toward(me,offset),Math.max(1.02,dist(me,offset))));
- mark.x=startGuard.x;mark.y=startGuard.y;mark.face=angle(mark,me);
+ for(const d of D){
+   const a=O[d.man];
+   const startGuard=inCourt(add(a,toward(a,d===mark?offset:d),markingGap(a)));
+   d.x=startGuard.x;d.y=startGuard.y;d.face=angle(d,a);
+ }
+ planPressure();
  g.owner.face=angle(g.owner,me);
  if(!ready)tone(360,455,.14,.025);
 }
@@ -614,6 +821,7 @@ function pass(b,manual=false){
  const org=stopAt(a),target=lead(a,b);
  g.flight={a,b,org,target,time:passTime(a,b),age:0,x:a.x,y:a.y,lift:g.action?.lift||0};
  g.owner=null;g.action=null;g.pick&&(g.pick.life=Math.min(g.pick.life,1.2));
+ rotateOnPass(b,target);
  g.lastPasser=a;g.held=0;g.plan=0;g.passTip=null;
  if(b===me){g.call=0;g.ttl=0}
  else if(a===me)say('1 号传给 '+b.num+' 号。');
@@ -681,7 +889,7 @@ function consumeInput(){
 }
 function queuedName(){
  if(g.commands[0]==='K')return '接球回传';
- if(g.commands[0]==='J'||autoCatch)return '接球即投';
+ if(g.commands[0]==='J')return '接球即投';
  return '';
 }
 function nextOwnerIsMe(){
@@ -756,9 +964,7 @@ function receive(a){
  if(g.finish){teamFinish(a);return}
  if(g.call>0)return;
  if(g.commands.length){consumeInput();return}
- if(a===me){
-   if(autoCatch)gather(a);
- }else if(g.lastPasser===me){
+ if(a!==me&&g.lastPasser===me){
    const r=room(a),d=dist(a,hoop);
    if((r>1.65||d<3.55&&r>1.1)&&g.clock>0)gather(a);
  }
@@ -905,9 +1111,19 @@ function ballAI(){
  const best=chooseOutlet(a);
  const roller=O.find(b=>b!==a&&b!==me&&b.roll>0&&dist(b,hoop)<2.5&&room(b)>1.32&&lane(a,b)>.58);
  if(roller&&age>1.9&&g.call===0){pass(roller);return}
- if(g.call>0&&toMe<.45&&t>1.05&&age>1.4){
-   const relay=O.filter(b=>b!==a&&b!==me&&lane(a,b)>.71&&lane(b,me)>.64&&dist(b,me)>1.5).sort((b,c)=>dist(b,me)-dist(c,me))[0];
-   if(relay){pass(relay);return}
+ if(g.call>0&&toMe<.45&&t>.55&&g.call<2.05){
+   // Only use a relay if the extra catch and both passes can fit.
+   let relay=null,bestCost=Infinity;
+   for(const b of O){
+     if(b===a||b===me||dist(b,me)<1.25)continue;
+     const time=passTime(a,b)+.24+passTime(b,me);
+     if(time>=Math.min(g.call,g.clock))continue;
+     const gap=Math.min(lane(a,b),lane(b,me));
+     if(gap<.59)continue;
+     const cost=time-.35*Math.min(gap,1.2);
+     if(cost<bestCost){relay=b;bestCost=cost}
+   }
+   if(relay&&pass(relay))return;
  }
  if(t>(fed?1.15:3.9)&&g.call===0&&best&&lane(a,best)>.58&&g.clock>1.45){
    pass(best);return;
@@ -1034,23 +1250,26 @@ function planOffense(){
    a.goal=where;reserved.push(where);
  }
 }
-// The chaser and helper commit independently for a short time. No immediate teleporting or input reads.
+// Commit to one coverage per screen, with individual reaction times.
 function coverPick(dt){
  const p=g.pick;
- if(!p||!p.set||!p.used||p.read||speed(me)<.55)return;
+ if(!p?.set)return;
+ observePick(p,dt);
+ if(!p.used||p.read||speed(me)<.55)return;
  const ch=defender(me),big=defender(p.a);
  if(!ch||!big)return;
- if(dist(ch,p.a)>1.58&&g.t-p.used<.24)return;
+ if(dist(ch,p.a)>1.75&&g.t-p.used<DEFENSE.initialHelp)return;
  p.read=true;
  g.obs.lastPick=g.t;g.obs.picks++;
  const {follow,swap,show,helpTime}=coverage(ch,big,p.a);
  const draw=Math.random()*(follow+swap+show);
  if(draw<swap){
-   ch.man=p.a.i;big.man=0;
-   ch.think=rand(.16,.32);big.think=rand(.12,.33);
-   ch.lag=.4;big.lag=.4;big.help=0;
+   p.swapped=true;ch.man=p.a.i;big.man=0;
+   ch.think=rand(.14,.29);big.think=rand(.07,.19);
+   ch.lag=.34;big.lag=.20;big.help=0;
    label(big,'换防',.72);
  }else if(draw<swap+show){
+   for(const d of D)d.help=0;
    big.help=helpTime;big.think=0;label(big,'协防',.68);
  }
 }
@@ -1061,18 +1280,22 @@ function defend(d){
  const contest=g.owner===chase||g.flight?.b===chase&&g.flight.age>.19;
  const close=dist(d,chase);
  const m=stats.scout;
- let pred=primary?.15+.072*m.quick+.060*m.picks:.135;
+ // In open space aim for the shooter's route, keeping braking and contact physical.
+ const chasing=primary||d.help>0;
+ const trailSpeed=dot(toward(d,me),vel(me));
+ const gapClosing=chasing?ease(.8,2.25,close)*ease(1.1,4.7,trailSpeed):0;
+ let pred=chasing ? DEFENSE.anticipation+DEFENSE.chaseTime*m.quick+DEFENSE.chasePicks*m.picks+DEFENSE.pursuitLead*gapClosing:.135;
  if(g.owner===chase)pred=.06;
  const cutting=next(chase,pred),dir=toward(cutting,hoop);
  const inside=dot(toward(chase,d),toward(chase,hoop))>.65;
  const downhill=dot(vel(chase),toward(chase,hoop));
  const cushion=inside?clamp((downhill-1)*.105,0,.37):0;
- const depth=(contest?.78:primary||d.help>0?.92+.33*m.rim-.24*m.range:1.42-.39*m.receivers[d.man])+cushion;
+ const depth=(contest?.78:markingGap(chase)+(chase===me?.32*m.rim-.10*m.range:0))+cushion;
  let goal=add(cutting,dir,Math.min(depth,Math.max(.76,dist(cutting,hoop)*.76)));
  if((primary||d.help>0)&&!contest&&speed(me)>2.5){
    const offset=unit(vel(me));
    goal=add(goal,offset,.34*m.picks+.16*m.range);
-   if(dist(d,me)>2)goal=lerp(goal,next(me,.16),.35);
+   if(gapClosing>0)goal=lerp(goal,cutting,DEFENSE.recovery*gapClosing);
  }
  if(primary){
    const anticipate=clamp(0.61*m.route+.43*m.picks+.36*m.quick-.35*m.rim,0,1);
@@ -1094,13 +1317,9 @@ function defend(d){
        goal=lerp(goal,hoop,.14*(1-.88*m.receivers[d.man]));
    }
  }
- if(d.held>0&&g.pick){
-   const axis=toward(g.pick.a,me),s=pt(-axis.y,axis.x);
-   goal=add(goal,s,(dot(s,toward(g.pick.a,d))<0?-1:1)*.82);
- }
- d.goal=inCourt(goal);
+ d.goal=inCourt(supportGoal(d,hedgeOrTrail(d,goal,own)));
  d.focus=chase.i;
- d.think=d.read*(primary?1.07:.96)*(close<1.5?1.14:1);
+ d.think=d.read*(chasing?1:1.02)*(close<1.5?1.06:1);
 }
 // The projected shoulder span is always contained in the visible disk.
 // Along the chest the torso is a little shallower than across the shoulders.
@@ -1120,7 +1339,7 @@ function move(a,dir,power,maxSpeed,face,dt,care=false){
  let dx=tx-a.vx,dy=ty-a.vy;
  const n=hypot(dx,dy);
  const brake=a.vx*dx+a.vy*dy<-.08||!hasDir;
- const step=(brake?(a.team?12.8:15.5):(a.team?9.45:11.7))*(a.held>0?.44:1)*dt;
+ const step=(brake?(a.team?DEFENSE.braking:15.5):(a.team?DEFENSE.acceleration:11.7))*(a.held>0?.44:1)*dt;
  if(n>step){dx*=step/n;dy*=step/n}
  a.vx+=dx;a.vy+=dy;
  a.x+=a.vx*dt;a.y+=a.vy*dt;
@@ -1301,6 +1520,8 @@ function update(dt){
  g.check-=dt;g.plan-=dt;g.trailT-=dt;
  setPick(dt);
  if(g.plan<=0){planOffense();g.plan=.28}
+ g.readSupport-=dt;
+ if(g.readSupport<=0){planPressure();g.readSupport=DEFENSE.supportRead}
  coverPick(dt);
  if(g.action)g.action.age+=dt;
  for(const a of all)driveActor(a,dt);
@@ -1651,6 +1872,9 @@ function updateHUD(){
    tag=a.num+' 号持球';
    note='红队 '+defender(me).num+' 号对位'+(D.some(d=>d.help>0)?' · 协防中':'')+'　'+(three(me)?'三分线外':'三分线内');
  }
+ if(g.mode==='play'&&!g.action&&!g.flight&&!g.shot&&D.filter(d=>dist(d,me)<1.65).length>=2){
+   title=a===me?'持球被夹击':'无球夹击';clr=GOLD;
+ }
  if(g.mode==='play'&&g.commands.length)note='待执行 · '+pendingKeys();
  put('phase',title);put('note',note);put('timerTag',tag,clr);$('dot').style.backgroundColor=clr;
  put('lane',pathText,gap===null?'#d3e5e7':gap<.45?RED:gap<.76?GOLD:LIME);
@@ -1678,17 +1902,7 @@ function changePace(){
  $('pace').textContent='持球 '+(fastRelease?QUICK:NORMAL).toFixed(2)+'s';
  $('pace').setAttribute('aria-pressed',String(fastRelease));
 }
-function updateCatchHint(){
- $('catchMode').setAttribute('aria-pressed',String(autoCatch));
- $('touchSwitch').setAttribute('aria-pressed',String(autoCatch));
- const secs=CATCH_RELEASE.toFixed(2);
- put('catchHint',(autoCatch?'自动接球投篮':'KJ 接球即投')+' · '+secs+' 秒\n离手前 K 改传 · KKJ 回传后队友出手');
-}
-function changeCatch(){
- autoCatch=!autoCatch;
- updateCatchHint();
-}
-const codes=new Set([...moves,'KeyJ','KeyK','KeyF','KeyR','KeyM','KeyT','Space']);
+const codes=new Set([...moves,'KeyJ','KeyK','KeyR','KeyM','KeyT','Space']);
 window.addEventListener('keydown',e=>{
  const k=e.code;
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
@@ -1705,7 +1919,6 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='KeyM'){mute();return}
  if(k==='KeyT'){changePace();return}
- if(k==='KeyF'){changeCatch();return}
  if(k==='Space'){pause();return}
  if(paused||g.mode==='done')return;
  keys.add(k);
@@ -1719,8 +1932,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()
 function bind(id,act){$(id).addEventListener('click',e=>{e.currentTarget.blur();act()})}
 bind('continue',start);bind('pause',pause);bind('restart',boot);bind('sound',mute);
 bind('pace',changePace);
-bind('catchMode',changeCatch);
-bind('touchSwitch',changeCatch);
 bind('longMode',toggleLength);
 bind('touchLongMode',toggleLength);
 bind('prevTen',()=>showHistory(historyOffset-BLOCK));
@@ -1796,7 +2007,7 @@ function loop(time){
  if(wall>nextHUD){updateHUD();nextHUD=wall+.064}
  render();requestAnimationFrame(loop);
 }
-updateCatchHint();
+put('catchHint','KJ 接球即投 · '+CATCH_RELEASE.toFixed(2)+' 秒\n离手前 K 改传 · KKJ 回传后队友出手');
 boot();resize();new ResizeObserver(resize).observe(canvas);requestAnimationFrame(loop);
 })();
 </script>
