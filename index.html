@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101419">
-<meta name="description" content="半场 5v5，你是 1 号射手。10 回合挑战 15 分，支持键盘和触屏。">
+<meta name="description" content="半场 5v5，你是 1 号射手。每局 10 次进攻，支持键盘和触屏。">
 <meta name="color-scheme" content="dark">
 <title>斯蒂芬库里模拟器</title>
 <style>
@@ -239,6 +239,14 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
  .pad #arena{width:min(100%,calc((100dvh - 251px - var(--top) - var(--bot))*1.36))}
  #touchPhase{font-size:14px}#touchHelp{font-size:12px}
 }
+#boxLine{font:700 clamp(13px,2.8cqw,24px)/1.3 var(--mono);letter-spacing:.12em;word-spacing:.06em;color:var(--lime);margin:0 0 8px}
+#boxLine:before{display:block;content:"逐回合得分";font:500 12px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:1px;color:#d7dfe5;margin-bottom:4px}
+@container(max-width:390px){
+ #cover{gap:6px}
+ #cover p,#boxLine{margin:0;font-size:12px}
+ #cover .eyebrow{display:none}
+ #cover #continue{height:34px}
+}
 </style>
 </head>
 <body>
@@ -266,7 +274,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <canvas id="court" aria-label="半场 5 对 5，你控制荧光色 1 号进攻，从底部向上方篮筐进攻。"></canvas>
   <div id="readyHint">按任意键开球</div>
   <div id="cover" hidden>
-   <div id="eyebrow" class="eyebrow"></div><h1 id="headline"></h1><p id="recap"></p><button id="continue" type="button"></button>
+   <div id="eyebrow" class="eyebrow"></div><h1 id="headline"></h1><p id="recap"></p><div id="boxLine" hidden aria-label="逐回合得分"></div><button id="continue" type="button"></button>
   </div>
  </section>
  <aside>
@@ -283,7 +291,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   </section>
   <section class="panel" id="guide">
    <div class="row guideTop"><h2>键盘操作</h2><button id="catchMode" type="button" aria-pressed="false" title="切换接球即投 (F)">接球即投<i aria-hidden="true"></i></button></div>
-   <div class="key"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>跑位 / 运球</div>
+   <div class="key"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>无球跑位</div>
    <div class="key shotKey"><div><kbd>J</kbd></div>投篮 / 让队友终结</div>
    <div class="key passKey"><div><kbd>K</kbd></div>要球 / 传球</div>
    <div class="key"><div><kbd>空格</kbd></div>暂停 / 继续</div>
@@ -330,7 +338,7 @@ const speed=a=>hypot(a.vx,a.vy), vel=a=>pt(a.vx,a.vy), next=(a,t)=>inCourt(pt(a.
 const hoop=pt(0,1.58), inCourt=a=>pt(clamp(a.x,-7.16,7.16),clamp(a.y,.39,10.48));
 const three=a=>Math.abs(a.x)>6.60||dist(a,hoop)>6.75;
 const LIME='#d2ff55', GOLD='#ffce65', RED='#ff876f', BLUE='#76d7ff';
-const CATCH_RELEASE=.40, QUICK=.40, NORMAL=.70, GOAL=15, TOTAL=10, SHOT_CLOCK=15;
+const CATCH_RELEASE=.40, QUICK=.40, NORMAL=.70, TOTAL=10, SHOT_CLOCK=15;
 const CATCH_INPUT_WINDOW=.20;
 let fastRelease=true, autoCatch=false;
 let O,D,all,me,g,stats,paused=false,sound=true,ac,frameTime=0,acc=0,wall=0;
@@ -370,7 +378,7 @@ function newScout(){
 }
 function learnPlay(){
  const m=stats.scout,o=g.obs,s=g.shot;
- const decay=.68;
+ const decay=0.76;
  const learn=(old,v)=>mix(old,v,1-decay);
  const own=s?.a===me,perimeter=s?clamp((s.dr-2.3)/4.2,0,1):0;
  const danger=s?.make?1:.68;
@@ -408,11 +416,25 @@ function boot(){
  paused=false;keys.clear();newPlay(true);syncCover();updateHUD();
 }
 function newPlay(ready=false){
- const r=stats.round, side=r%2?1:-1;
+ const r=stats.round;
+ // Draw five starts per game, then play their mirrored counterparts in the second half.
+ // Spacing and matchups are paired, while defensive reads carry over across possessions.
+ if(!stats.starts){
+   const sets=['wing','corner','top','wing','corner'];
+   for(let i=sets.length-1;i>1;i--){
+     const j=1+Math.floor(rand(0,i));[sets[i],sets[j]]=[sets[j],sets[i]];
+   }
+   stats.starts=sets.map(layout=>({layout,screen:rand(-.18,.18),tangent:rand(-.16,.16),anchor:rand(-.2,.2)}));
+ }
+ const k=(r-1)%stats.starts.length;
+ const {layout,screen,tangent,anchor}=stats.starts[k];
+ const side=(k%2?-1:1)*(r<=stats.starts.length?1:-1);
  const coords=[[-5.48,6.59],[1.66,8.86],[-2.88,6.06],[1.65,2.44],[6.85,3.04]];
  const guards=[[-4.53,5.54],[1.58,7.37],[-2.32,4.22],[.90,1.69],[5.34,2.43]];
- if(r%3===0){coords[0]=[-6.87,2.68];coords[2]=[-6.37,4.72];guards[0]=[-5.72,3];guards[2]=[-4.98,4.04];coords[1]=[-.45,8.95];guards[1]=[-.25,7.37]}
- if(r%4===0){coords[0]=[-.04,9.18];coords[1]=[5.78,6.15];coords[2]=[-2.43,8.67];guards[0]=[-.29,7.83];guards[1]=[4.59,5.49];guards[2]=[-2.48,6.74]}
+ if(layout==='corner'){coords[0]=[-6.87,2.68];coords[2]=[-6.37,4.72];guards[0]=[-5.72,3];guards[2]=[-4.98,4.04];coords[1]=[-.45,8.95];guards[1]=[-.25,7.37]}
+ if(layout==='top'){coords[0]=[-.04,9.18];coords[1]=[5.78,6.15];coords[2]=[-2.43,8.67];guards[0]=[-.29,7.83];guards[1]=[4.59,5.49];guards[2]=[-2.48,6.74]}
+ coords[2][0]+=screen;coords[2][1]+=tangent;
+ guards[0][0]+=anchor;guards[2][1]-=anchor;
  O=coords.map(([x,y],i)=>actor(i,0,x*side,y));
  D=guards.map(([x,y],i)=>actor(i,1,x*side,y));
  all=O.concat(D);me=O[0];
@@ -420,14 +442,14 @@ function newPlay(ready=false){
  for(const d of D){d.face=angle(d,O[d.man]);d.read=rand(.12,.22);d.top+=rand(-.12,.20)}
  g={mode:ready?'ready':'play',side,clock:SHOT_CLOCK,t:0,owner:O[1],lastPasser:null,held:0,call:0,commands:[],sealed:false,action:null,flight:null,shot:null,dead:0,
    finish:null,msg:'',ttl:0,points:0,flash:0,tag:'',plan:0,nextPick:0,check:.15,hop:0,nextCut:1.8,
-   intent:pt(0,0),stopper:null,stopAt:-5,origin:stopAt(me),openingDir:toward(me,O[2]),
+   intent:pt(0,0),catchVelocity:null,braking:null,stopper:null,stopAt:-5,origin:stopAt(me),openingDir:toward(me,O[2]),
    obs:{progress:0,lastPick:-100,picks:0,passes:0,targets:[0,0,0,0,0]},passTip:null,
    pick:{a:O[2],spot:stopAt(O[2]),life:3.6,set:true,used:0},sparks:[],trails:[],trailT:0,};
  O[2].stand=1;
  const m=stats.scout;
- const shade=clamp(.93*m.route+.42*m.picks+.26*m.quick-.29*m.rim,-.42,.96);
+ const shade=clamp(0.71*m.route+.36*m.picks+.22*m.quick-.29*m.rim,-.42,.96);
  const mark=D[0];
- const lean=add(add(me,g.openingDir,1.29),toward(hoop,me),.34);
+ const lean=add(add(me,g.openingDir,1.29),toward(hoop,me),0.2);
  const offset=lerp(mark,lean,shade);
  const startGuard=inCourt(add(me,toward(me,offset),Math.max(1.02,dist(me,offset))));
  mark.x=startGuard.x;mark.y=startGuard.y;mark.face=angle(mark,me);
@@ -450,11 +472,13 @@ function syncCover(){
  $('pause').hidden=$('restart').hidden=g.mode==='ready';
  $('pauseText').textContent=paused?'继续':g.mode==='done'?'再来':'暂停';
  $('pausePath').setAttribute('d',paused||g.mode!=='play'&&g.mode!=='dead'?'M7 5l11 7-11 7Z':'M8 5v14M16 5v14');
- if(paused){$('eyebrow').textContent='PAUSED';$('headline').textContent='暂停';$('recap').textContent='WASD 跑位或运球　·　松开方向键收步\nJ 出手或让队友终结　·　K 要球或传球';$('continue').textContent='空格 继续'}
+ $('boxLine').hidden=g.mode!=='done';
+ if(paused){$('eyebrow').textContent='PAUSED';$('headline').textContent='暂停';$('recap').textContent='WASD 无球跑位　·　接球停步\nJ 出手或让队友终结　·　K 要球或传球';$('continue').textContent='空格 继续'}
  else if(g.mode==='done'){
    $('eyebrow').textContent='FINAL  /  '+TOTAL+' POSS';
    $('headline').textContent='全队 '+stats.score+' 分';
-   $('recap').textContent='个人得分 '+stats.mine+'　·　助攻 '+stats.ast+'　·　命中 '+stats.fg+'/'+stats.fga+'\n'+(stats.score>=GOAL?'拿下挑战！':'挑战目标 '+GOAL+' 分');
+   $('recap').textContent='个人 '+stats.mine+' 分　·　命中 '+stats.fg+'/'+stats.fga+'　·　助攻 '+stats.ast;
+   $('boxLine').textContent=stats.results.join(' ');
    $('continue').textContent='空格 再来一局';
  }
  if(padMode){
@@ -525,7 +549,7 @@ function chooseOutlet(a,manual=false){
 function pass(b,manual=false){
  const a=g.owner;if(!a||!b||a===b)return false;
  if(!manual&&lane(a,b)<.43)return false;
- if(a===me){g.obs.passes++;g.obs.targets[b.i]++}
+ if(a===me){g.obs.passes++;g.obs.targets[b.i]++;g.catchVelocity=null;g.braking=null}
  const org=stopAt(a),target=lead(a,b);
  g.flight={a,b,org,target,time:passTime(a,b),age:0,x:a.x,y:a.y,lift:g.action?.lift||0};
  g.owner=null;g.action=null;g.pick&&(g.pick.life=Math.min(g.pick.life,1.2));
@@ -645,7 +669,17 @@ function receive(a){
  g.owner=a;g.flight=null;g.held=0;g.check=.08;g.plan=0;
  a.roll=0;if(g.pick?.a===a)g.pick=null;
  tone(175,69,.11,.07);
- if(a===me){g.call=0;g.ttl=0}
+ if(a===me){
+   // Capture the cut on the catch only. No subsequent movement input can start a drive.
+   g.catchVelocity=vel(me);
+   const v=speed(me),dir=unit(g.catchVelocity);
+   // Carry the incoming momentum to rest continuously, with no new movement input.
+   g.braking=v>.20?{elapsed:0,len:clamp(.105+v*.029,.13,.26),dir,
+     speed:v,stopped:false}:null;
+   if(!g.braking){me.vx=0;me.vy=0}
+   g.intent=pt(0,0);
+   g.call=0;g.ttl=0;g.stopper=null;g.stopAt=-5;
+ }
  if(g.finish){teamFinish(a);return}
  if(g.call>0)return;
  if(g.commands.length){consumeInput();return}
@@ -673,8 +707,10 @@ function stepPass(dt){
  if(t===1)receive(f.b);
 }
 function gather(a){
- const v=speed(a),to=toward(a,hoop),dr=dist(a,hoop);
- const moving=v>1.45,drive=moving&&dot(unit(vel(a)),to)>.5;
+ const catchStep=a===me&&g.held<=CATCH_INPUT_WINDOW+1e-8;
+ const motion=catchStep&&g.catchVelocity?g.catchVelocity:vel(a);
+ const v=hypot(motion.x,motion.y),to=toward(a,hoop),dr=dist(a,hoop);
+ const moving=v>1.45,drive=moving&&dot(unit(motion),to)>.5;
  const lay=(drive&&dr<4.45)||dr<1.85||a!==me&&dr<3.55;
  let kind=lay?(moving?'三步上篮':'篮下终结'):moving?'急停跳投':g.held>.35?'原地跳投':'接球跳投';
  // An immediate shot shares the catch's clock. Don't charge the gather twice for a prompt keypress.
@@ -689,11 +725,13 @@ function gather(a){
    len=mix(CATCH_RELEASE-CATCH_INPUT_WINDOW,heldRelease,blend);
  }
  if(g.finish&&a!==me&&dr>2.1&&lay)kind='快速抛投';
- const dir=unit(vel(a));
- const advance=lay?Math.max(0,Math.min(dr-.64,2.8)):Math.min(.83,v*Math.min(.141,len*.28));
+ const dir=unit(motion);
+ const finishStride=lay&&drive&&catchStep&&!g.braking?.stopped;
+ const advance=(a===me&&!finishStride)?0:lay?Math.max(0,Math.min(dr-.64,2.8)):Math.min(.83,v*Math.min(.141,len*.28));
  const off=lay?unit(lerp(to,dir,.15)):dir;
  const stepDir=pt(-off.y,off.x);
- g.action={a,kind,lay,len,age:0,off,stepDir,advance,from:stopAt(a),step:0,foot:[],lift:0,run:moving,opening:room(a)};
+ g.action={a,kind,lay,len,age:0,off,stepDir,advance,from:stopAt(a),step:0,foot:[],lift:0,run:moving&&advance>0,opening:room(a)};
+ if(finishStride)g.braking=null;
  if(a!==me)label(a,lay?'上篮':'准备出手',.44);
 }
 function teammateChance(open,dr,value,near){
@@ -932,10 +970,10 @@ function defend(d){
    if(dist(d,me)>2)goal=lerp(goal,next(me,.16),.35);
  }
  if(primary){
-   const anticipate=clamp(.86*m.route+.54*m.picks+.40*m.quick-.35*m.rim,0,1);
+   const anticipate=clamp(0.61*m.route+.43*m.picks+.36*m.quick-.35*m.rim,0,1);
    const fade=Math.exp(-g.t/1.28);
    const reading=clamp((1.5+dot(vel(me),g.openingDir))/1.5,0,1);
-   const jumpLane=add(add(me,g.openingDir,1.22),toward(hoop,me),.22);
+   const jumpLane=add(add(me,g.openingDir,1.55),toward(hoop,me),.22);
    goal=lerp(goal,jumpLane,anticipate*fade*reading);
  }
  const b=g.owner||g.flight?.b;
@@ -982,10 +1020,42 @@ function move(a,dir,power,maxSpeed,face,dt,care=false){
  a.vx+=dx;a.vy+=dy;
  a.x+=a.vx*dt;a.y+=a.vy*dt;
 }
+function settleCatch(a,dt){
+ const f=g.braking;
+ a.face+=clamp(aimDiff(angle(a,hoop),a.face),-9.4*dt,9.4*dt);
+ a.vx=0;a.vy=0;
+ if(!f||f.stopped)return;
+ const lo=f.elapsed,hi=Math.min(f.len,lo+dt);
+ const distance=f.speed*(hi-lo)*(1-(lo+hi)/(2*f.len));
+ const dest=inCourt(add(a,f.dir,distance));
+ // Clip the remaining step against bodies without pushing a planted defender.
+ let travel=dist(a,dest);
+ const dir=toward(a,dest);
+ for(const b of all){
+   if(b===a)continue;
+   const n=toward(a,b),closing=dot(n,dir);
+   if(closing<=.001)continue;
+   const free=dist(a,b)-bodyRadius(a,n.x,n.y)-bodyRadius(b,n.x,n.y);
+   travel=Math.min(travel,Math.max(0,free/closing));
+ }
+ a.x+=dir.x*travel;a.y+=dir.y*travel;
+ f.elapsed=hi;f.stopped=hi>=f.len||travel+.0001<distance;
+ if(!f.stopped){
+   const v=f.speed*(1-hi/f.len);a.vx=f.dir.x*v;a.vy=f.dir.y*v;
+ }
+}
 function driveActor(a,dt){
  a.think-=dt;a.help=Math.max(0,a.help-dt);a.held=Math.max(0,a.held-dt);
  a.slow=Math.max(0,a.slow-dt);a.roll=Math.max(0,a.roll-dt);a.lag=Math.max(0,a.lag-dt);
  if(a.hintTime>0)a.hintTime-=dt;
+ if(a===me&&g.owner===me&&!(g.action?.advance>0)){
+   settleCatch(a,dt);
+   if(g.action){
+     const c=g.action;
+     c.lift=Math.sin(clamp((c.age/c.len-.68)/.32,0,1)*1.52)*.28;
+   }
+   return;
+ }
  if(a===g.action?.a){
    const c=g.action,t=c.age/c.len;
    const f=c.lay?clamp(t/.90,0,1):clamp(t/.52,0,1);
@@ -1011,7 +1081,7 @@ function driveActor(a,dt){
    const facing=hasDir?Math.atan2(dir.y,dir.x):angle(a,g.owner===me||g.flight?.b===me||g.call>0?hoop:lerp(ball,hoop,.50));
    g.intent=dir;
    const power=stick.id!==null&&stick.strength>0?stick.strength:1;
-   move(a,dir,power,g.owner===me?3.65:a.top,facing,dt);
+   move(a,dir,power,a.top,facing,dt);
    return;
  }
  if(a.team&&a.think<=0)defend(a);
@@ -1046,6 +1116,13 @@ function bump(dt){
      if(gap>=distance)continue;
      const same=a.team===b.team;
      const push=distance-gap+.0003;
+     if(a===me&&g.owner===me&&!(g.action?.advance>0)){
+       // With a planted pivot, contact can neither carry nor shove the ball holder.
+       b.x+=nx*push;b.y+=ny*push;
+       const into=Math.min(0,b.vx*nx+b.vy*ny);
+       b.vx-=into*nx;b.vy-=into*ny;
+       continue;
+     }
      const faceOn=a===me&&b.team&&-(nx*Math.cos(b.face)+ny*Math.sin(b.face))>.70;
      const drive=g.action?.a===me?g.action.off:g.intent;
      const direct=faceOn&&drive.x*nx+drive.y*ny>.91;
@@ -1124,7 +1201,7 @@ function update(dt){
  if(g.mode!=='play')return;
  ballAI();
  if(g.action&&g.action.age+1e-8>=g.action.len)shoot();
- if(g.owner&&!g.action){g.hop-=dt;if(g.hop<0){g.hop=.52;if(dist(me,g.owner)<10)tone(108,55,.112,.036)}}
+ if(g.owner&&g.owner!==me&&!g.action){g.hop-=dt;if(g.hop<0){g.hop=.52;if(dist(me,g.owner)<10)tone(108,55,.112,.036)}}
 }
 
 
@@ -1319,7 +1396,7 @@ function paintBall(){
    const a=g.owner,act=g.action,r=act?.age/act?.len||0;
    const off=polar(a.face+.57*(1-r),.416-r*.13);
    const x=clamp(a.x+off.x,-7.46,7.46),y=clamp(a.y+off.y,.12,10.72);
-   drawBall(x,y,act?r*.33+act.lift:.044+.072*Math.cos(g.held*12),.175,act?.age||g.t*1.5);
+   drawBall(x,y,act?r*.33+act.lift:a===me?.05:.044+.072*Math.cos(g.held*12),.175,act?act.age:a===me?0:g.t*1.5);
  }
 }
 function render(){
@@ -1342,9 +1419,11 @@ function render(){
  if(g.flight&&g.flight.b===me){
    disk(c,me,.62+.04*Math.sin(wall*18),null,'#fffde6',.035);
  }
- if(g.action?.run){
-   g.action.foot.forEach((f,i)=>{
-     c.save();c.translate(f.x,f.y);c.rotate(Math.atan2(g.action.off.y,g.action.off.x));
+ const steps=g.action?.run&&g.action.lay?g.action:null;
+ if(steps?.foot.length){
+   const dir=steps.dir||steps.off;
+   steps.foot.forEach((f,i)=>{
+     c.save();c.translate(f.x,f.y);c.rotate(Math.atan2(dir.y,dir.x));
      rect(c,-.116,-.054,.232,.108,.054,'#1a333c85');c.restore();
    });
  }
@@ -1411,7 +1490,7 @@ function updateHUD(){
  const gap=a&&a!==me&&!a.team?lane(a,me):null;
  let pathText=gap===null?'—':gap<.45?'被挡':gap<.76?'有风险':'畅通';
  if(g.mode==='ready'){
-   title='按任意键开始';tag=SHOT_CLOCK+' 秒进攻';note='你是 1 号。10 回合，全队目标 15 分。';
+   title='按任意键开始';tag=SHOT_CLOCK+' 秒进攻';note='你是 1 号 · 每局 10 次进攻';
  }else if(g.mode==='dead'||g.mode==='done'){
    title=g.tag;note=g.desc;tag='本回合';clr=g.points?LIME:RED;
  }else if(g.shot){
@@ -1419,9 +1498,9 @@ function updateHUD(){
  }else if(g.action&&a===me){
    title=g.action.kind;tag=(g.action.len-g.action.age).toFixed(1)+' 秒';note='球离手前 · K 改传';pathText='可改传';
  }else if(a===me){
-   title='你在持球';tag='1 号';pathText='可传球';
+   title=g.braking&&!g.braking.stopped?'收球中':'接球停稳';tag='1 号';pathText='可传球';
    if(g.passTip)pathText=g.passTip.num+' 号';
-   note=g.t-g.stopAt<.33?'正面突破受阻。':g.passTip?'K 传球目标 · '+g.passTip.num+' 号':'1 号控球';
+   note=g.passTip?'K 传球目标 · '+g.passTip.num+' 号':'J 投篮 · K 传球';
  }else if(g.flight){
    const f=g.flight;title=f.b===me?'准备接球':'传球中';tag=f.a.num+' → '+f.b.num;
    if(f.b===me)note=queuedName()?queuedName()+'已就绪。':'传球在途 · J 接球即投';
@@ -1452,7 +1531,7 @@ function updateHUD(){
    $('touchActions').classList.toggle('locked',g.sealed||g.mode==='dead'||!!g.shot||!!g.action);
    $('touchActions').classList.toggle('canpass',mayKickOut());
    put('touchPhase',ready?'拖动摇杆开球':title+(holding?' · '+roomText(space):''),clr);
-   put('touchHelp',ready?'你是 1 号 · 10 回合挑战 15 分':note);
+   put('touchHelp',ready?'你是 1 号 · 每局 10 次进攻':note);
  }
 }
 function mute(){
