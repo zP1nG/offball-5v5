@@ -338,7 +338,7 @@ const speed=a=>hypot(a.vx,a.vy), vel=a=>pt(a.vx,a.vy), next=(a,t)=>inCourt(pt(a.
 const hoop=pt(0,1.58), inCourt=a=>pt(clamp(a.x,-7.16,7.16),clamp(a.y,.39,10.48));
 const three=a=>Math.abs(a.x)>6.60||dist(a,hoop)>6.75;
 const LIME='#d2ff55', GOLD='#ffce65', RED='#ff876f', BLUE='#76d7ff';
-const CATCH_RELEASE=.40, QUICK=.40, NORMAL=.70, TOTAL=10, SHOT_CLOCK=15;
+const CATCH_RELEASE=.40, LAYUP_RELEASE=.48, QUICK=.40, NORMAL=.70, TOTAL=10, SHOT_CLOCK=15;
 const CATCH_INPUT_WINDOW=.20;
 let fastRelease=true, autoCatch=false;
 let O,D,all,me,g,stats,paused=false,sound=true,ac,frameTime=0,acc=0,wall=0;
@@ -511,14 +511,26 @@ function lane(a,b){
  }
  return clear;
 }
+function ease(lo,hi,x){
+ const t=clamp((x-lo)/(hi-lo),0,1);
+ return t*t*(3-2*t);
+}
+// A soft ramp between tight defense and a clear shot. Display labels never set probability.
+function openness(space){
+ const soft=x=>.055*Math.log1p(Math.exp(x/.055));
+ return (soft(space-.68)-soft(space-1.88))/1.20;
+}
 function room(a){
  let value=8;
  const basket=toward(a,hoop);
  for(const d of D){
    const v=toward(a,d),dotF=dot(v,basket);
-   let space=dist(a,d)+Math.max(0,.42-dotF)*.54;
-   if(dotF<.2&&speed(a)>1.6&&dot(v,unit(vel(a)))<-.1)space+=.16;
-   for(const s of O)if(s!==a&&s.stand&&dist(s,a)<1.5&&dist(s,d)<1.17&&dot(toward(a,s),v)>.72)space+=.50;
+   const separation=ease(1.1,2.1,speed(a))*(1-ease(.02,.38,dotF))*(1-ease(-.28,.08,dot(v,unit(vel(a)))));
+   let space=dist(a,d)+Math.max(0,.42-dotF)*.54+.16*separation;
+   for(const s of O)if(s!==a&&s.stand){
+     const between=ease(.62,.82,dot(toward(a,s),v));
+     space+=.50*between*(1-ease(1.3,1.7,dist(s,a)))*(1-ease(.99,1.35,dist(s,d)));
+   }
    value=Math.min(value,space);
  }
  return value;
@@ -639,7 +651,7 @@ function quickTime(lay){
 }
 function finishValue(a,p,r){
  const d=dist(p,hoop),layup=d<3.55,points=three(p)?3:2;
- const open=clamp((r-.68)/1.20,0,1);
+ const open=openness(r);
  const chance=teammateChance(open,d,points,layup);
  return points*chance + (layup&&r>1.57?.18:0) + (a.roll>0?.06:0);
 }
@@ -717,7 +729,7 @@ function gather(a){
  const onCatch=a===me&&!lay&&g.held<=CATCH_INPUT_WINDOW+1e-8;
  let len;
  if(a!==me)len=g.finish?quickTime(lay):lay?.60:.51;
- else if(lay)len=.79;
+ else if(lay)len=LAYUP_RELEASE;
  else if(onCatch)len=CATCH_RELEASE-g.held;
  else {
    const heldRelease=fastRelease?QUICK:NORMAL;
@@ -738,11 +750,33 @@ function teammateChance(open,dr,value,near){
  const p=near?.21+.71*open:(value===3?.058:.1)+open*(value===3?.32:.38);
  return clamp(p-Math.max(0,dr-8)*.10,.035,.98);
 }
+// Judge the nearest credible challenge to the release, not just the nearest body.
+// Stay with the original line of approach directly under the rim.
+function layupSpace(c){
+ const a=c.a,dir=unit(lerp(c.off,toward(a,hoop),ease(.15,.58,dist(a,hoop))));
+ let best=8;
+ for(const d of D){
+   const v=toward(a,d);
+   const front=clamp(dot(v,dir),-1,1);
+   const facing=clamp(-dot(polar(d.face),v),-1,1);
+   const closing=clamp(-dot(vel(d),v)/d.top,0,1);
+   // A trailer must get alongside before their contest is effective.
+   const rear=ease(.06,.86,-front);
+   const shield=.36*(1-front)+.74*rear;
+   const recovery=.065*closing*rear*ease(0,1,facing);
+   const turn=.16*(1-facing);
+   const gap=dist(a,d)+shield+turn-recovery;
+   // Being open on the catch helps less against a square rim protector.
+   const late=.30-.18*ease(.05,.98,front)*ease(.05,.98,facing);
+   best=Math.min(best,gap+clamp(c.opening-gap,0,1.45)*late);
+ }
+ return best;
+}
 function shoot(){
  const c=g.action,a=c.a,final=room(a),dr=dist(a,hoop),value=three(a)?3:2;
  // A late closeout still contests the shot, but is less effective than arriving before the catch.
- const r=final+clamp(c.opening-final,0,1.45)*(c.lay?.33:.61);
- const open=clamp((r-.68)/1.20,0,1);
+ const r=a===me&&c.lay?layupSpace(c):final+clamp(c.opening-final,0,1.45)*(c.lay?.33:.61);
+ const open=openness(r);
  const close=dr<2.45;
  let p;
  if(a===me){
@@ -1486,7 +1520,7 @@ function updateHUD(){
    if(el.className!==state)el.className=state
  });
  let title='无球跑位',note='',tag=me.num+' 号',clr=LIME;
- const a=g.owner,r=room(me),space=g.shot?.a===me?g.shot.room:r;
+ const a=g.owner,r=room(me),space=g.shot?.a===me?g.shot.room:g.action?.a===me&&g.action.lay?layupSpace(g.action):r;
  const gap=a&&a!==me&&!a.team?lane(a,me):null;
  let pathText=gap===null?'—':gap<.45?'被挡':gap<.76?'有风险':'畅通';
  if(g.mode==='ready'){
