@@ -184,6 +184,8 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #touchActions button span{font-weight:750;font-size:clamp(12px,3.5vw,16px);padding-bottom:3px}
 #shootBtn{right:0;top:0;background:#ffca66}
 #passBtn{left:0;bottom:0;background:var(--lime)}
+#touchActions.locked button{opacity:.6}
+#touchActions.locked.canpass #passBtn{opacity:1}
 #touchActions button.down{transform:translateY(3px) scale(.95);filter:brightness(1.1)}
 .pad #touchSwitch{align-self:center;height:36px;border:none;color:#bccad1;display:flex;gap:8px;background:none;padding:0 7px;flex:none}
 #touchSwitch i{width:30px;height:18px;background:#53606a;border-radius:10px;display:flex;align-items:center;padding:3px}
@@ -361,9 +363,48 @@ function actor(i,team,x,y){
  return {i,team,num,x,y,vx:0,vy:0,face:team?PI/2:-PI/2,rad,goal:pt(x,y),top:team?4.56:i===0?5.28:4.4,
  think:0,man:i,lag:0,held:0,roll:0,stand:0,help:0,slow:0,focus:0,hint:'',hintTime:0};
 }
+// Short-term scouting. Only completed plays update the team's expectations.
+// Every possession counts once. A make carries a little more weight than a miss.
+function newScout(){
+ return {route:0,picks:0,rim:0,range:0,quick:0,passOut:0,receivers:[0,0,0,0,0]};
+}
+function learnPlay(){
+ const m=stats.scout,o=g.obs,s=g.shot;
+ const decay=.68;
+ const learn=(old,v)=>mix(old,v,1-decay);
+ const own=s?.a===me,perimeter=s?clamp((s.dr-2.3)/4.2,0,1):0;
+ const danger=s?.make?1:.68;
+ const quick=own?Math.exp(-s.handle/1.5):0;
+ const lastPick=Math.exp(-Math.max(0,(s?.at??g.t)-o.lastPick)/2.25);
+ m.route=learn(m.route,clamp(o.progress/2.15,-1,1));
+ m.picks=learn(m.picks,clamp(o.picks*.4+lastPick*.60,0,1));
+ m.quick=learn(m.quick,quick);
+ m.range=learn(m.range,own?perimeter*danger:0);
+ m.rim=learn(m.rim,own?(1-perimeter)*danger:0);
+ m.passOut=learn(m.passOut,1-Math.exp(-o.passes*1.45));
+ for(let i=1;i<O.length;i++){
+   const threat=s?.a===O[i]?danger:0;
+   m.receivers[i]=learn(m.receivers[i],clamp(threat+.27*o.targets[i],0,1));
+ }
+}
+// Ratings shift decisions and positioning, never the opponent's physical abilities.
+function coverage(ch,big,screen){
+ const m=stats.scout;
+ const gap=dist(big,me),trail=dot(toward(ch,me),unit(vel(me)));
+ const beat=clamp(trail*.55+(ch.held>0?.7:0)+(dist(ch,me)-1.25)*.36,0,1);
+ const urgency=m.quick*.7+m.range*.8+m.picks*.55;
+ const price=m.passOut*1.45+m.receivers[screen.i]*1.5;
+ const reach=clamp((4.8-gap)/2,0,1);
+ const switchCost=clamp((dist(ch,screen)-1.4)*.6,0,1);
+ const follow=1+2.8*clamp((gap-dist(ch,me)-.45)/1.6,0,1)*(1-beat);
+ const swap=reach*Math.exp(-.76+1.32*beat+.66*urgency-switchCost-.45*price);
+ const show=reach*Math.exp(-1.15+.93*beat+1.05*urgency-price-.44*m.rim);
+ const helpTime=clamp(.68+.4*urgency-.23*price,.46,1.62);
+ return {follow,swap,show,helpTime};
+}
 function boot(){
  if(padMode)clearTouches();
- stats={round:1,score:0,mine:0,fg:0,fga:0,ast:0,results:[],heat:0,earlyScreens:0};
+ stats={round:1,score:0,mine:0,fg:0,fga:0,ast:0,results:[],scout:newScout()};
  paused=false;keys.clear();newPlay(true);syncCover();updateHUD();
 }
 function newPlay(ready=false){
@@ -377,17 +418,19 @@ function newPlay(ready=false){
  all=O.concat(D);me=O[0];
  for(const a of O)a.face=angle(a,hoop);
  for(const d of D){d.face=angle(d,O[d.man]);d.read=rand(.12,.22);d.top+=rand(-.12,.20)}
- g={mode:ready?'ready':'play',side,clock:SHOT_CLOCK,t:0,owner:O[1],lastPasser:null,held:0,call:0,afterCatch:null,action:null,flight:null,shot:null,dead:0,
+ g={mode:ready?'ready':'play',side,clock:SHOT_CLOCK,t:0,owner:O[1],lastPasser:null,held:0,call:0,commands:[],sealed:false,action:null,flight:null,shot:null,dead:0,
    finish:null,msg:'',ttl:0,points:0,flash:0,tag:'',plan:0,nextPick:0,check:.15,hop:0,nextCut:1.8,
    intent:pt(0,0),stopper:null,stopAt:-5,origin:stopAt(me),openingDir:toward(me,O[2]),
-   deny:stats.earlyScreens>=2,passTip:null,
-   pick:{a:O[2],spot:stopAt(O[2]),life:3.6,set:true,used:0},sparks:[],trails:[],trailT:0,scheme:(r+Math.floor((r-1)/4))%4};
+   obs:{progress:0,lastPick:-100,picks:0,passes:0,targets:[0,0,0,0,0]},passTip:null,
+   pick:{a:O[2],spot:stopAt(O[2]),life:3.6,set:true,used:0},sparks:[],trails:[],trailT:0,};
  O[2].stand=1;
- // Only scout completed plays. Denying the same exit twice opens the back door.
- if(g.deny){
-   const guard=D[0],press=add(me,g.openingDir,1.13);
-   guard.x=press.x;guard.y=press.y;guard.face=angle(guard,me);
- }
+ const m=stats.scout;
+ const shade=clamp(.93*m.route+.42*m.picks+.26*m.quick-.29*m.rim,-.42,.96);
+ const mark=D[0];
+ const lean=add(add(me,g.openingDir,1.29),toward(hoop,me),.34);
+ const offset=lerp(mark,lean,shade);
+ const startGuard=inCourt(add(me,toward(me,offset),Math.max(1.02,dist(me,offset))));
+ mark.x=startGuard.x;mark.y=startGuard.y;mark.face=angle(mark,me);
  g.owner.face=angle(g.owner,me);
  if(!ready)tone(360,455,.14,.025);
 }
@@ -482,8 +525,9 @@ function chooseOutlet(a,manual=false){
 function pass(b,manual=false){
  const a=g.owner;if(!a||!b||a===b)return false;
  if(!manual&&lane(a,b)<.43)return false;
+ if(a===me){g.obs.passes++;g.obs.targets[b.i]++}
  const org=stopAt(a),target=lead(a,b);
- g.flight={a,b,org,target,time:passTime(a,b),age:0,x:a.x,y:a.y};
+ g.flight={a,b,org,target,time:passTime(a,b),age:0,x:a.x,y:a.y,lift:g.action?.lift||0};
  g.owner=null;g.action=null;g.pick&&(g.pick.life=Math.min(g.pick.life,1.2));
  g.lastPasser=a;g.held=0;g.plan=0;g.passTip=null;
  if(b===me){g.call=0;g.ttl=0}
@@ -491,27 +535,78 @@ function pass(b,manual=false){
  if(b.roll>0)b.roll=0;
  tone(255,130,.095,.027);return true;
 }
-// Store the next touch, then (optionally) the recipient's finish. Each is consumed once.
-function expectingBall(){
- return g.flight?.b===me||(g.call>0&&g.clock>LAST_SECOND&&(g.call>=2.15||g.afterCatch!==null));
-}
-function queuedName(){
- if(g.afterCatch==='assist')return '回传终结';
- if(g.afterCatch==='pass')return '接球回传';
- if(g.afterCatch==='shoot'||autoCatch)return '接球即投';
- return '';
+// Both keyboard and touch feed one FIFO. A K is consumed only on a settled
+// possession. Arrival, not a guessed delay, unlocks the next instruction.
+function mayKickOut(){
+ const c=g.action;
+ return g.mode==='play'&&!paused&&c?.a===me&&g.owner===me&&c.age>0&&c.age<c.len;
 }
 function requestPass(){
- if(paused||g.mode!=='play'||g.shot||g.finish)return;
- if(g.owner===me){
-   pass(chooseOutlet(me,true),true);return;
- }
- if(expectingBall()||g.call>0){
-   if(g.afterCatch!=='assist')g.afterCatch='pass';
+ // J seals the pre-input queue, not the ball. A fresh press while still
+ // holding it can redirect the shot even after takeoff.
+ if(mayKickOut()){
+   g.commands.length=0;g.sealed=false;
+   pass(chooseOutlet(me,true),true);
    return;
  }
- g.call=2.5;g.afterCatch=null;g.check=0;g.ttl=0;tone(740,810,.09,.024);
- if(g.owner&&g.action&&g.action.age<.19&&g.clock>1.25)g.action=null;
+ enqueue('K');
+}
+function requestShot(){enqueue('J')}
+function enqueue(key){
+ if(paused||g.mode!=='play'||g.shot||g.sealed||g.finish||g.action?.a===me)return;
+ g.commands.push(key);
+ if(key==='J')g.sealed=true;
+ consumeInput();
+}
+function consumeInput(){
+ if(!g.commands.length||g.finish||g.shot||g.call>0||g.mode!=='play')return;
+ if(g.flight){
+   // A J stops at the current pass receiver; don't allow another relay.
+   if(g.flight.b!==me&&g.commands[0]==='J'){
+     g.commands.shift();g.finish='committed';
+   }
+   return;
+ }
+ const a=g.owner;
+ if(!a||a.team)return;
+ const key=g.commands.shift();
+ if(key==='J'){
+   if(g.action){
+     if(a!==me){
+       g.finish='committed';
+       const c=g.action;
+       c.len=Math.min(c.len,c.age+quickTime(c.lay));
+     }
+   }else if(a===me)gather(a);
+   else{g.finish='choose';teamFinish(a)}
+   return;
+ }
+ if(a===me){
+   pass(chooseOutlet(me,true),true);
+   return;
+ }
+ if(g.action){
+   if(g.action.age>=.19||g.clock<=1.25){
+     g.commands.length=0;g.sealed=true;
+     return;
+   }
+   g.action=null;
+ }
+ g.call=2.5;g.check=0;g.ttl=0;tone(740,810,.09,.024);
+}
+function queuedName(){
+ if(g.commands[0]==='K')return '接球回传';
+ if(g.commands[0]==='J'||autoCatch)return '接球即投';
+ return '';
+}
+function nextOwnerIsMe(){
+ let mine=g.owner===me||g.flight?.b===me||g.call>0;
+ for(const key of g.commands)if(key==='K')mine=!mine;
+ return mine;
+}
+function pendingKeys(){
+ const keys=g.commands.slice(0,7);
+ return keys.join(' ')+(g.commands.length>7?' …':'');
 }
 // J triggers a single, time-bounded decision. A pass already in flight counts as the one pass.
 const QUICK_TEAM_SHOT=.28, QUICK_TEAM_LAY=.35, LAST_SECOND=1.00;
@@ -546,40 +641,16 @@ function teamFinish(a){
  }
  gather(a);
 }
-function requestShot(){
- if(paused||g.mode!=='play'||g.shot||g.finish)return;
- if(g.action){
-   if(g.action.a!==me){
-     g.finish='committed';g.call=0;
-     const c=g.action;
-     c.len=Math.min(c.len,c.age+quickTime(c.lay));
-   }
-   return;
- }
- if(g.owner===me){gather(me);return}
- if(expectingBall()){
-   g.afterCatch=(g.afterCatch==='pass'||g.afterCatch==='assist')?'assist':'shoot';
-   return;
- }
- g.call=0;g.afterCatch=null;g.ttl=0;
- g.finish=g.flight?'committed':'choose';
- if(g.owner)teamFinish(g.owner);
-}
 function receive(a){
- const queued=g.afterCatch;
  g.owner=a;g.flight=null;g.held=0;g.check=.08;g.plan=0;
  a.roll=0;if(g.pick?.a===a)g.pick=null;
  tone(175,69,.11,.07);
+ if(a===me){g.call=0;g.ttl=0}
+ if(g.finish){teamFinish(a);return}
+ if(g.call>0)return;
+ if(g.commands.length){consumeInput();return}
  if(a===me){
-   g.call=0;g.ttl=0;g.afterCatch=null;
-   if(queued==='pass'||queued==='assist'){
-     const teammate=chooseOutlet(me,true);
-     if(queued==='assist')g.finish='committed';
-     pass(teammate,true);return;
-   }
-   if(queued==='shoot'||autoCatch)gather(a);
- }else if(g.finish){
-   teamFinish(a);
+   if(autoCatch)gather(a);
  }else if(g.lastPasser===me){
    const r=room(a),d=dist(a,hoop);
    if((r>1.65||d<3.55&&r>1.1)&&g.clock>0)gather(a);
@@ -646,7 +717,7 @@ function shoot(){
  const make=Math.random()<p,dir=unit(pt(rand(-1,1),rand(-1,1)));
  const into=make?hoop:add(hoop,dir,.245),tip=add(a,toward(a,hoop),.26);
  const assisted=a!==me&&g.lastPasser===me&&g.held<3.25;
- g.shot={a,value,make,assisted,kind:c.kind,room:r,age:0,time:.39+dr*.079,
+ g.shot={a,at:g.t,handle:g.held,value,make,assisted,kind:c.kind,room:r,age:0,time:.39+dr*.079,
       start:tip,end:into,dir,initial:c.lift,dr,p};
  if(a===me)stats.fga++;
  g.owner=null;g.action=null;g.pick=null;g.call=0;g.ttl=0;
@@ -658,7 +729,7 @@ function stepShot(dt){
  s.counted=true;
  const desc=(s.a===me?'你':s.a.num+' 号')+' · '+s.kind+' · '+roomText(s.room);
  if(s.make){
-   if(s.a===me){stats.mine+=s.value;stats.fg++;stats.heat+=1}
+   if(s.a===me){stats.mine+=s.value;stats.fg++}
    else if(s.assisted)stats.ast++;
    stats.score+=s.value;
    for(let i=0;i<19;i++){
@@ -666,16 +737,14 @@ function stepShot(dt){
    }
    endPlay(s.value,s.assisted?'助攻  +'+s.value:s.a!==me?'队友得分  +'+s.value:s.value===3?'三分命中  +3':s.kind+'  +2',desc);
  }else{
-   if(s.a===me)stats.heat=Math.max(0,stats.heat-.5);
    endPlay(0,s.a===me?'投篮未中':'队友未中',desc);
  }
 }
 function endPlay(points,title,desc){
  if(g.mode!=='play')return;
- const early=g.shot?.a===me&&g.t-g.shot.age<2.55&&dot(delta(g.origin,g.shot.start),g.openingDir)>1.48;
- stats.earlyScreens=early&&!g.deny?stats.earlyScreens+1:0;
+ learnPlay();
  g.mode='dead';g.dead=1.02;g.points=points;g.tag=title;g.desc=desc;
- stats.results.push(points);cheer(!!points,points);g.flash=1;g.call=0;g.afterCatch=null;
+ stats.results.push(points);cheer(!!points,points);g.flash=1;g.call=0;g.commands.length=0;g.sealed=false;
 }
 function ballAI(){
  const a=g.owner;
@@ -830,16 +899,16 @@ function coverPick(dt){
  if(!ch||!big)return;
  if(dist(ch,p.a)>1.58&&g.t-p.used<.24)return;
  p.read=true;
- const behind=dot(toward(ch,me),unit(vel(me)))>.24||ch.held>0;
- const canHelp=dist(big,me)<4.35;
- const switchIt=canHelp&&(g.scheme===2||behind&&g.scheme===3||ch.held>0&&Math.random()<.30);
- if(switchIt){
+ g.obs.lastPick=g.t;g.obs.picks++;
+ const {follow,swap,show,helpTime}=coverage(ch,big,p.a);
+ const draw=Math.random()*(follow+swap+show);
+ if(draw<swap){
    ch.man=p.a.i;big.man=0;
    ch.think=rand(.16,.32);big.think=rand(.12,.33);
    ch.lag=.4;big.lag=.4;big.help=0;
    label(big,'换防',.72);
- }else if(canHelp&&(g.scheme===0||stats.heat>=2||behind&&Math.random()<.43)){
-   big.help=stats.heat>=2?1.65:.82;big.think=0;label(big,'协防',.68);
+ }else if(draw<swap+show){
+   big.help=helpTime;big.think=0;label(big,'协防',.68);
  }
 }
 function defend(d){
@@ -848,31 +917,38 @@ function defend(d){
  const chase=d.help>0?me:own;
  const contest=g.owner===chase||g.flight?.b===chase&&g.flight.age>.19;
  const close=dist(d,chase);
- let pred=primary&&g.scheme===3?.29:primary?.16:.135;
+ const m=stats.scout;
+ let pred=primary?.15+.072*m.quick+.060*m.picks:.135;
  if(g.owner===chase)pred=.06;
  const cutting=next(chase,pred),dir=toward(cutting,hoop);
  const inside=dot(toward(chase,d),toward(chase,hoop))>.65;
  const downhill=dot(vel(chase),toward(chase,hoop));
  const cushion=inside?clamp((downhill-1)*.105,0,.37):0;
- const depth=(contest?.78:primary||d.help>0?.92:has?1:1.42)+cushion;
+ const depth=(contest?.78:primary||d.help>0?.92+.33*m.rim-.24*m.range:1.42-.39*m.receivers[d.man])+cushion;
  let goal=add(cutting,dir,Math.min(depth,Math.max(.76,dist(cutting,hoop)*.76)));
  if((primary||d.help>0)&&!contest&&speed(me)>2.5){
    const offset=unit(vel(me));
-   if(g.scheme===3)goal=add(goal,offset,.49);
+   goal=add(goal,offset,.34*m.picks+.16*m.range);
    if(dist(d,me)>2)goal=lerp(goal,next(me,.16),.35);
  }
- if(primary&&g.deny&&g.t<.84&&dist(me,g.origin)<2.3&&dot(vel(me),g.openingDir)>-.85)goal=add(g.origin,g.openingDir,1.00);
+ if(primary){
+   const anticipate=clamp(.86*m.route+.54*m.picks+.40*m.quick-.35*m.rim,0,1);
+   const fade=Math.exp(-g.t/1.28);
+   const reading=clamp((1.5+dot(vel(me),g.openingDir))/1.5,0,1);
+   const jumpLane=add(add(me,g.openingDir,1.22),toward(hoop,me),.22);
+   goal=lerp(goal,jumpLane,anticipate*fade*reading);
+ }
  const b=g.owner||g.flight?.b;
  if(!primary&&d.help<=0&&!contest&&b){
    const threat=dist(b,hoop);
    if(threat<3.9&&dist(d,hoop)<4.1&&dist(own,b)>1.7){
      const best=D.filter(o=>o.man!==b.i&&o.man!==0).sort((l,r)=>dist(l,hoop)-dist(r,hoop))[0];
-     if(d===best)goal=lerp(goal,add(b,toward(b,hoop),.85),.66);
+     if(d===best)goal=lerp(goal,add(b,toward(b,hoop),.85),clamp(.66+.22*m.rim-.23*m.passOut-.44*m.receivers[d.man],.17,.9));
    }else if(dist(own,hoop)>4.5){
      goal=add(goal,toward(own,b),.18);
      // The far-side player tags the paint when the ball is on the other wing.
      if(own.x*b.x<0&&Math.abs(b.x)>2.6&&dist(b,own)>7.4&&!own.roll)
-       goal=lerp(goal,hoop,.14);
+       goal=lerp(goal,hoop,.14*(1-.88*m.receivers[d.man]));
    }
  }
  if(d.held>0&&g.pick){
@@ -1025,8 +1101,14 @@ function update(dt){
  if(g.shot){stepShot(dt);return}
  g.clock=Math.max(0,g.clock-dt);
  if(g.clock<.00001){g.clock=0;endPlay(0,SHOT_CLOCK+' 秒违例','出手前进攻时间已到。');return}
- g.call=Math.max(0,g.call-dt);
- if(!g.call&&g.flight?.b!==me)g.afterCatch=null;
+ if(g.call>0){
+   g.call=Math.max(0,g.call-dt);
+   if(g.call<1e-8){
+     g.call=0;g.commands.length=0;g.sealed=false;
+     say('要球未完成，预输入已清空。');
+   }
+ }
+ consumeInput();
  if(g.owner)g.held+=dt;
  g.check-=dt;g.plan-=dt;g.trailT-=dt;
  setPick(dt);
@@ -1035,6 +1117,7 @@ function update(dt){
  if(g.action)g.action.age+=dt;
  for(const a of all)driveActor(a,dt);
  bump(dt);
+ g.obs.progress+=dot(vel(me),g.openingDir)*dt*Math.exp(-g.t/1.12);
  if(g.owner===me)g.passTip=chooseOutlet(me,true);
  if(g.trailT<=0){g.trails.unshift(stopAt(me));g.trails.length=Math.min(10,g.trails.length);g.trailT=.037}
  if(g.flight)stepPass(dt);
@@ -1230,7 +1313,7 @@ function paintBall(){
    }return;
  }
  if(g.flight){
-   const f=g.flight,k=f.age/f.time;drawBall(f.x,f.y,.12+.30*Math.sin(k*PI),.19,k*7);return;
+   const f=g.flight,k=f.age/f.time;drawBall(f.x,f.y,.12+f.lift*(1-k)+.30*Math.sin(k*PI),.19,k*7);return;
  }
  if(g.owner){
    const a=g.owner,act=g.action,r=act?.age/act?.len||0;
@@ -1276,7 +1359,7 @@ function render(){
    pill(c,me.x,me.y-.91,'你 · '+me.num+' 号',LIME,'#15212a',.227);
    polygon(c,[pt(me.x-.108,me.y-.74),pt(me.x+.108,me.y-.74),pt(me.x,me.y-.6)],'#15212a');
  }else if(g.mode==='play'&&!g.shot){
-   if(g.owner===me&&g.passTip){
+   if(g.owner===me&&g.passTip&&(!g.action||mayKickOut())){
      const b=g.passTip,color=lane(me,b)>.57?LIME:RED;
      disk(c,b,b.rad+.103,null,'#162128bd');
      arc(c,b,b.rad+.103,0,TAU,color,.052,[.13,.095]);
@@ -1334,7 +1417,7 @@ function updateHUD(){
  }else if(g.shot){
    title=g.shot.a===me?'已出手':'队友出手';note=g.shot.kind+' · '+roomText(g.shot.room);tag=g.shot.value+' 分球';
  }else if(g.action&&a===me){
-   title=g.action.kind;tag=(g.action.len-g.action.age).toFixed(1)+' 秒';note='收球中 · K 改传';pathText='可传球';
+   title=g.action.kind;tag=(g.action.len-g.action.age).toFixed(1)+' 秒';note='球离手前 · K 改传';pathText='可改传';
  }else if(a===me){
    title='你在持球';tag='1 号';pathText='可传球';
    if(g.passTip)pathText=g.passTip.num+' 号';
@@ -1348,12 +1431,13 @@ function updateHUD(){
  }else if(g.action){
    title=g.finish?'快速终结':'队友终结';tag=a.num+' 号';note=a.num+' 号正在'+g.action.kind+'。';clr=BLUE;
  }else if(g.call>0){
-   title=queuedName()||'正在要球';tag=g.afterCatch==='assist'?'K K J':g.afterCatch==='pass'?'K K':g.afterCatch==='shoot'?'K J':'K';note=gap<.45?'传球路线被挡。':'队友正在寻找传球角度。';clr=gap<.45?GOLD:LIME;
+   title=queuedName()||'正在要球';tag='K';note=gap<.45?'传球路线被挡。':'队友正在寻找传球角度。';clr=gap<.45?GOLD:LIME;
  }else if(g.ttl>0)note=g.msg;
  else if(a&&a!==me){
    tag=a.num+' 号持球';
    note='红队 '+defender(me).num+' 号对位'+(D.some(d=>d.help>0)?' · 协防中':'')+'　'+(three(me)?'三分线外':'三分线内');
  }
+ if(g.mode==='play'&&g.commands.length)note='待执行 · '+pendingKeys();
  put('phase',title);put('note',note);put('timerTag',tag,clr);$('dot').style.backgroundColor=clr;
  put('lane',pathText,gap===null?'#d3e5e7':gap<.45?RED:gap<.76?GOLD:LIME);
  put('space',roomText(space),space<1.12?RED:space<1.52?GOLD:LIME);
@@ -1361,10 +1445,12 @@ function updateHUD(){
    put('miniRound',stats.round+'/'+TOTAL);put('miniPoints',stats.score);put('miniPersonal',stats.mine);
    put('miniTime',$('clock').textContent);$('miniTime').classList.toggle('late',g.clock<=5);
    const incoming=g.flight?.b===me,holding=g.owner===me;
-   const canQueue=expectingBall();
+   const mine=nextOwnerIsMe();
    const ready=g.mode==='ready';
-   put('shootWord',holding?'投篮':canQueue&&g.afterCatch!=='pass'&&g.afterCatch!=='assist'?'接球投':'队友投');
-   put('passCaption',holding?'传球':canQueue||g.call>0?'回传':'要球');
+   put('shootWord',mine?(holding?'投篮':'接球投'):'队友投');
+   put('passCaption',mayKickOut()?'改传':mine?(holding?'传球':'回传'):'要球');
+   $('touchActions').classList.toggle('locked',g.sealed||g.mode==='dead'||!!g.shot||!!g.action);
+   $('touchActions').classList.toggle('canpass',mayKickOut());
    put('touchPhase',ready?'拖动摇杆开球':title+(holding?' · '+roomText(space):''),clr);
    put('touchHelp',ready?'你是 1 号 · 10 回合挑战 15 分':note);
  }
@@ -1383,7 +1469,7 @@ function updateCatchHint(){
  $('catchMode').setAttribute('aria-pressed',String(autoCatch));
  $('touchSwitch').setAttribute('aria-pressed',String(autoCatch));
  const secs=CATCH_RELEASE.toFixed(2);
- put('catchHint',(autoCatch?'自动接球投篮':'KJ 接球即投')+' · '+secs+' 秒\nKK 接球回传　KKJ 回传后队友出手');
+ put('catchHint',(autoCatch?'自动接球投篮':'KJ 接球即投')+' · '+secs+' 秒\n离手前 K 改传 · KKJ 回传后队友出手');
 }
 function changeCatch(){
  autoCatch=!autoCatch;
